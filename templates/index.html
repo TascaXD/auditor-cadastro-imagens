@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auditor Syma</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --crit: #dc2626;
+      --crit-bg: #fef2f2;
+      --crit-border: #fecaca;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --ok: #16a34a;
+      --ok-bg: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --teal: #0f766e;
+      --teal-hover: #115e59;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-md: 0 12px 32px rgba(16, 24, 40, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Topbar minimalista */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 58px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    /* Abas centrais */
+    .nav-tabs {
+      display: inline-flex;
+      background: #f1f3f5;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+    .nav-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .nav-tab.active .nav-count {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .nav-count.warn {
+      background: var(--crit-bg);
+      color: var(--crit);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .usage-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .usage-pill:hover { border-color: var(--border-strong); }
+    .usage-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ok);
+    }
+    .usage-dot.warn { background: var(--warn); }
+    .usage-dot.crit { background: var(--crit); }
+
+    /* Layout principal */
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Botões */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-lg { padding: 12px 22px; font-size: 14px; border-radius: 10px; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover:not(:disabled) { background: var(--purple-hover); }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover:not(:disabled) { background: var(--teal-hover); }
+    .btn-success { background: var(--ok); color: #fff; }
+    .btn-danger { background: var(--crit); color: #fff; }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-2); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: transparent;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #eceef1; color: var(--text); }
+    .btn-danger-outline {
+      background: var(--surface);
+      color: var(--crit);
+      border-color: var(--crit-border);
+    }
+    .btn-danger-outline:hover:not(:disabled) { background: var(--crit-bg); }
+
+    /* Inputs */
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* VIEW 1 — Conferir SKUs (clean & focused) */
+    .start-shell {
+      max-width: 760px;
+      margin: 22px auto 0;
+    }
+    .start-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .start-header h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .start-header p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .start-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sku-textarea {
+      min-height: 220px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14.5px;
+      line-height: 1.6;
+      padding: 14px 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: #fcfcfd;
+      resize: vertical;
+    }
+    .start-sources {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .source-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .source-group select {
+      width: auto;
+      min-width: 195px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+    .start-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .start-cta-row .btn-primary { flex: 1; min-width: 240px; }
+    .status-banner {
+      margin-top: 14px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      color: #374151;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: #166534; }
+    .status-banner.err { background: var(--crit-bg); border-color: var(--crit-border); color: #991b1b; }
+
+    .start-footer-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    details.subtle-more {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    details.subtle-more summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #374151;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.subtle-more summary::-webkit-details-marker { display: none; }
+    .more-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .more-grid select { width: auto; min-width: 190px; padding: 6px 9px; font-size: 12px; }
+
+    /* Progress bar */
+    .progress-wrap {
+      margin-top: 14px;
+      display: none;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      height: 26px;
+      position: relative;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--purple));
+      transition: width 0.25s ease;
+    }
+    .progress-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    /* VIEW 2 — Resultados */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .kpi-card:hover { border-color: var(--border-strong); }
+    .kpi-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    .kpi-card .num { font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+    .kpi-card .lbl { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .kpi-card.crit .num { color: var(--crit); }
+    .kpi-card.warn .num { color: var(--warn); }
+    .kpi-card.ok .num { color: var(--ok); }
+
+    .action-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-input {
+      width: 230px;
+      padding: 7px 11px !important;
+      font-size: 12.5px !important;
+    }
+    .compact-select {
+      width: auto !important;
+      padding: 6px 10px !important;
+      font-size: 12.5px !important;
+    }
+
+    /* Cards de SKU */
+    .sku-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .sku-card.crit { border-left: 3px solid var(--crit); }
+    .sku-card.warn { border-left: 3px solid var(--warn); }
+    .sku-card.ok { border-left: 3px solid var(--ok); }
+    .sku-card.inc { border-left: 3px solid #9ca3af; }
+    .sku-card.reviewed { opacity: 0.7; }
+
+    .sku-row {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .sku-row:hover { background: #fafbfc; }
+    .sku-row input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+    .sku-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .sku-info { flex: 1; min-width: 180px; }
+    .sku-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .sku-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sku-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sku-body {
+      border-top: 1px solid var(--border);
+      padding: 16px;
+      background: #fcfcfd;
+    }
+    .sku-body-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .sku-body-links a { color: var(--primary); text-decoration: none; }
+    .sku-body-links a:hover { text-decoration: underline; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b-crit { background: var(--crit-bg); color: var(--crit); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-ok { background: var(--ok-bg); color: var(--ok); }
+    .b-inc { background: #f3f4f6; color: #4b5563; }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* Listas de problemas */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+    @media (max-width: 820px) { .detail-grid { grid-template-columns: 1fr; } }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+    .issue-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .issue-list li {
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border-left: 3px solid transparent;
+    }
+    .iss-critical { background: var(--crit-bg); border-left-color: var(--crit); color: #991b1b; }
+    .iss-warning { background: var(--warn-bg); border-left-color: var(--warn); color: #92400e; }
+    .iss-info { background: var(--primary-soft); border-left-color: var(--primary); color: #1e40af; }
+
+    /* Mini galeria dentro do card */
+    .mini-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .mini-img-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mini-img-card.bad { border-color: var(--crit-border); background: #fffafa; }
+    .mini-img-card.warn { border-color: var(--warn-border); background: #fffdf5; }
+    .img-frame {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 50% / 12px 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .img-frame:hover {
+      border-color: var(--teal);
+    }
+    .img-frame img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+    .img-zoom-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(17, 24, 39, 0.14);
+      background: rgba(255, 255, 255, 0.92);
+      color: #111827;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      box-shadow: 0 2px 6px rgba(16, 24, 40, 0.14);
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
+      z-index: 2;
+      padding: 0;
+    }
+    .img-zoom-btn:hover {
+      background: #fff;
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: scale(1.06);
+    }
+    .img-queue-pill {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--teal);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Bloco IA */
+    .ai-box {
+      margin-top: 14px;
+      background: var(--purple-soft);
+      border: 1px solid #e9d5ff;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .ai-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #5b21b6;
+    }
+
+    /* VIEW 3 — Fotos */
+    .photos-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .photos-header h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .photos-header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .photo-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .photo-tile.selected {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+    }
+    .photo-tile-meta { font-size: 12px; color: var(--muted); }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-state h3 { margin: 0 0 6px; color: var(--text); font-size: 16px; }
+    .empty-state p { margin: 0 0 16px; font-size: 13.5px; }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(17, 24, 39, 0.52);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow: auto;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-full { grid-column: 1 / -1; }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    /* Estúdio comparador (galeria grande com barra horizontal) */
+    .compare-carousel-wrap {
+      position: relative;
+      margin-top: 12px;
+    }
+    .compare-grid {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 4px 2px 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .compare-grid::-webkit-scrollbar { height: 10px; }
+    .compare-grid::-webkit-scrollbar-track { background: #e5e7eb; border-radius: 999px; }
+    .compare-grid::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    .compare-grid::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    .compare-card {
+      flex: 0 0 min(540px, 80vw);
+      scroll-snap-align: start;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .compare-img-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .compare-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .compare-nav {
+      display: none;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .compare-nav.show { display: flex; }
+
+    /* Zoom viewport & guides */
+    .zoom-viewport {
+      background: #f1f5f9;
+      padding: 12px;
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 70vh;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: zoom-in;
+    }
+    .zoom-viewport.zoomed {
+      align-items: flex-start;
+      justify-content: flex-start;
+      cursor: grab;
+    }
+    .zoom-viewport.dragging {
+      cursor: grabbing;
+    }
+    .zoom-stage {
+      position: relative;
+      display: inline-block;
+      margin: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      line-height: 0;
+      flex-shrink: 0;
+    }
+    .zoom-stage img {
+      display: block;
+      max-width: none;
+      max-height: none;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+    }
+    .zoom-guides { position: absolute; inset: 0; pointer-events: none; display: none; }
+    .zoom-guides .g-v { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed rgba(37,99,235,0.75); }
+    .zoom-guides .g-h { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed rgba(37,99,235,0.75); }
+    .zoom-guides .g-box { position: absolute; inset: 6%; border: 1px dashed rgba(220,38,38,0.65); }
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px 4px;
+    }
+    .zoom-pct {
+      min-width: 44px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    .preview-box {
+      background: var(--purple-soft);
+      border: 1px solid #e9d5ff;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .budget-track {
+      height: 7px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .budget-fill { height: 100%; width: 0%; background: var(--ok); transition: width 0.25s; }
+
+    /* Barra de progresso global no topo do view Resultados quando rodando IA */
+    .inline-job-bar {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      align-items: center;
+      gap: 12px;
+    }
+    .inline-job-bar.show { display: flex; }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar minimalista -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Auditor Syma</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Navegação principal">
+      <button class="nav-tab active" data-view="start" onclick="switchView('start')">
+        Conferir SKUs
+      </button>
+      <button class="nav-tab" data-view="results" onclick="switchView('results')">
+        Resultados <span id="tabResultsCount" class="nav-count">0</span>
+      </button>
+      <button class="nav-tab" data-view="photos" onclick="switchView('photos')">
+        Fotos <span id="tabPhotosCount" class="nav-count">0</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <button type="button" class="usage-pill" onclick="openSettings()" title="Ver gasto mensal e configurações">
+        <span id="topUsageDot" class="usage-dot"></span>
+        <span id="topUsageText">US$ 0.00 / 9.50</span>
+      </button>
+      <a class="btn btn-outline btn-sm" href="/api/export_csv">Exportar CSV</a>
+      <button type="button" class="btn btn-outline btn-sm" onclick="openSettings()">⚙ Config</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== VIEW 1: CONFERIR SKUs ==================== -->
+    <section id="view-start" class="view active">
+      <div class="start-shell">
+        <div class="start-header">
+          <h1>Cole os SKUs para conferir</h1>
+          <p>Audite fotos e descrições grátis via extensão Opera. Depois revise os erros e use IA só onde precisar.</p>
+        </div>
+
+        <div class="start-card">
+          <textarea
+            id="skusInput"
+            class="sku-textarea"
+            placeholder="Cole um SKU por linha, vírgula ou espaço&#10;&#10;56672&#10;58058&#10;56992"
+          ></textarea>
+
+          <div class="start-sources">
+            <div class="source-group">
+              <button type="button" class="btn btn-outline btn-sm" onclick="pullSkusFromDownloads()">
+                Puxar de Downloads
+              </button>
+              <select id="painelLoteSelect" onchange="onPainelSelectChange()">
+                <option value="">Ou escolher lote do Painel...</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('skusInput').value=''">
+              Limpar campo
+            </button>
+          </div>
+
+          <div class="start-cta-row">
+            <button id="btnPrepareQueue" type="button" class="btn btn-primary btn-lg" onclick="prepareMainQueue()">
+              Enviar p/ fila e auditar grátis
+            </button>
+            <button type="button" class="btn btn-outline btn-lg" onclick="refreshAndGoResults()">
+              Ver resultados
+            </button>
+          </div>
+
+          <div id="queueBanner" class="status-banner"></div>
+
+          <div id="progressWrap" class="progress-wrap">
+            <div id="progressBar" class="progress-bar"></div>
+            <div id="progressLabel" class="progress-label">Iniciando...</div>
+          </div>
+        </div>
+
+        <div class="start-footer-links">
+          <span id="catalogPill">Catálogo local: carregando...</span>
+          <span>Após enviar, abra a extensão <b>Coletor Syma</b> no Opera e clique em <b>Ver resultados</b>.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: RESULTADOS & ERROS ==================== -->
+    <section id="view-results" class="view">
+      <div id="aiJobBar" class="inline-job-bar">
+        <div style="flex:1;">
+          <div id="aiJobText" style="font-size:12.5px; font-weight:600; margin-bottom:4px;">Processando IA...</div>
+          <div style="height:6px; background:#e5e7eb; border-radius:999px; overflow:hidden;">
+            <div id="aiJobProgress" style="height:100%; width:8%; background:var(--purple); transition:width 0.25s;"></div>
+          </div>
+        </div>
+        <button id="btnStop" type="button" class="btn btn-danger btn-sm" onclick="cancelActiveJob()">Parar</button>
+      </div>
+
+      <div class="kpi-row">
+        <button type="button" class="kpi-card active" data-filter="ALL" onclick="setFilter('ALL')">
+          <div class="num" id="kTotal">0</div>
+          <div class="lbl">Total de SKUs</div>
+        </button>
+        <button type="button" class="kpi-card crit" data-filter="ERRO CRÍTICO" onclick="setFilter('ERRO CRÍTICO')">
+          <div class="num" id="kCrit">0</div>
+          <div class="lbl">Erros críticos</div>
+        </button>
+        <button type="button" class="kpi-card warn" data-filter="ATENÇÃO" onclick="setFilter('ATENÇÃO')">
+          <div class="num" id="kWarn">0</div>
+          <div class="lbl">Atenção</div>
+        </button>
+        <button type="button" class="kpi-card ok" data-filter="OK" onclick="setFilter('OK')">
+          <div class="num" id="kOk">0</div>
+          <div class="lbl">Aprovados (OK)</div>
+        </button>
+        <button type="button" class="kpi-card" data-filter="URL" onclick="setFilter('URL')" style="border-left:3px solid #64748b;">
+          <div class="num" id="kUrl" style="color:#475569;">0</div>
+          <div class="lbl">URL</div>
+        </button>
+      </div>
+
+      <div class="action-bar">
+        <div class="bar-group">
+          <input id="searchBox" class="search-input" type="text" placeholder="Buscar SKU, título ou marca..." oninput="renderResults()" />
+          <select id="extraFilter" class="compact-select" onchange="renderResults()">
+            <option value="ALL">Mostrar: Todos</option>
+            <option value="ALERTS_LOCAL">Só com alertas locais</option>
+            <option value="URL_ALERTS">Só com alerta de URL</option>
+            <option value="DESC_LEN">Só descrição curta/longa</option>
+            <option value="PENDING">Só pendentes de revisão</option>
+            <option value="REVIEWED">Só revisados</option>
+          </select>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="selectPreset('VIS_ALERTS')">Marcar c/ alertas</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="selectPreset('NONE')">Limpar sel.</button>
+        </div>
+
+        <div class="bar-group">
+          <button id="btnRunAiPreview" type="button" class="btn btn-purple btn-sm" onclick="openAiPreview()">
+            Conferir descrições IA (0)
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-sm" onclick="resetAllData()">Limpar tudo</button>
+        </div>
+      </div>
+
+      <div id="resultsContainer"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: FOTOS (separada!) ==================== -->
+    <section id="view-photos" class="view">
+      <div class="photos-header">
+        <div>
+          <h2>Fotos para revisar e melhorar</h2>
+          <p>Aqui ficam apenas as fotos com alerta de qualidade ou marcadas por você. Dê o 1º OK para gerar e o 2º OK para salvar/substituir em Downloads.</p>
+        </div>
+        <div class="bar-group">
+          <select id="photoFilterMode" class="compact-select" onchange="renderPhotosView()">
+            <option value="BAD_OR_QUEUED">Com alerta ou na fila</option>
+            <option value="QUEUED">Apenas marcadas na fila</option>
+            <option value="ALL">Todas as fotos carregadas</option>
+          </select>
+          <button id="btnOpenNextPhoto" type="button" class="btn btn-teal btn-sm" onclick="openNextQueuedPhoto()" disabled>
+            Abrir próxima marcada (0)
+          </button>
+        </div>
+      </div>
+
+      <div id="photosGridContainer"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: CONFIGURAÇÕES ==================== -->
+  <div id="settingsModal" class="modal-bg" onclick="if(event.target===this) closeModal('settingsModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Configurações</h3>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('settingsModal')">Fechar</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-full">
+          <label class="field-label" for="aiKey">Chave Gemini API (Google AI Studio — salva só neste PC)</label>
+          <input id="aiKey" type="password" placeholder="Cole sua chave para salvar ou atualizar" />
+          <div class="hint" id="keyHint">Nenhuma chave salva ainda.</div>
+        </div>
+
+        <div class="form-full">
+          <label class="field-label" for="aiModel">
+            Modelo Gemini padrão
+            <button type="button" class="btn btn-ghost btn-xs" onclick="refreshGeminiModels()">Listar da chave</button>
+          </label>
+          <select id="aiModel" onchange="document.getElementById('customModelWrap').style.display=this.value==='custom'?'block':'none'">
+            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Mais barato — recomendado)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Rápido)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Equilibrado)</option>
+            <option value="gemini-4-neon">gemini-4-neon (Avançado)</option>
+            <option value="gemini-4-carbon">gemini-4-carbon (Máximo — caro)</option>
+            <option value="custom">Outro modelo...</option>
+          </select>
+        </div>
+
+        <div id="customModelWrap" class="form-full" style="display:none;">
+          <label class="field-label" for="customModel">Nome do modelo personalizado</label>
+          <input id="customModel" type="text" placeholder="Ex: gemini-3.5-flash-lite" />
+        </div>
+
+        <div>
+          <label class="field-label" for="monthlyLimit">Trava mensal (US$)</label>
+          <input id="monthlyLimit" type="text" value="9.50" />
+        </div>
+
+        <div>
+          <label class="field-label" for="downloadsDir">Pasta Downloads (fotos por SKU)</label>
+          <input id="downloadsDir" type="text" placeholder="C:\Users\Master\Downloads" />
+        </div>
+
+        <div class="form-full" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px;">
+            <span id="budgetText">Uso neste mês: <b>US$ 0.00 / US$ 9.50</b></span>
+            <button type="button" class="btn btn-outline btn-xs" onclick="resetMonthlyUsage()">Zerar contador</button>
+          </div>
+          <div class="budget-track"><div id="budgetBar" class="budget-fill"></div></div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger-outline btn-sm" onclick="resetAllData()">Limpar tudo e começar do zero</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('settingsModal')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveConfig()">Salvar configurações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRÉVIA IA ==================== -->
+  <div id="aiPreviewModal" class="modal-bg" onclick="if(event.target===this) closeModal('aiPreviewModal')">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>Confirmar envio para IA</h3>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('aiPreviewModal')">Fechar</button>
+      </div>
+      <div id="aiPreviewBody" class="preview-box">Calculando estimativa...</div>
+      <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:#374151; margin-top:12px; cursor:pointer;">
+        <input type="checkbox" id="chkPreviewWeb" onchange="recalcAiPreview()" />
+        Pesquisar também no site do fabricante (gasta um pouco mais)
+      </label>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('aiPreviewModal')">Cancelar</button>
+        <button id="btnConfirmAiRun" type="button" class="btn btn-purple" onclick="confirmAndRunAi()">Confirmar e enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ESTÚDIO DE FOTO IA ==================== -->
+  <div id="studioModal" class="modal-bg" onclick="if(event.target===this) closeModal('studioModal')">
+    <div class="modal" style="max-width:96vw; width:1240px;">
+      <div class="modal-head">
+        <h3 id="studioTitle">Estúdio de Foto IA</h3>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btnStudioNext" type="button" class="btn btn-outline btn-sm" onclick="openNextQueuedPhoto()" style="display:none;">Próxima da fila →</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('studioModal')">Fechar</button>
+        </div>
+      </div>
+
+      <div id="studioAlerts" style="font-size:12.5px; color:#374151; margin-bottom:12px;"></div>
+
+      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:240px;">
+            <label class="field-label" for="studioModelA">Modelo IA</label>
+            <select id="studioModelA" onchange="toggleStudioCustom('A')">
+              <option value="gemini-nano-banana-2.1" selected>Nano Banana 2.1 (Padrão)</option>
+              <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite (Mais barato)</option>
+              <option value="gemini-3.1-flash-image">Nano Banana 2 (Alta fidelidade)</option>
+              <option value="gemini-3-pro-image">Nano Banana Pro (Máxima precisão)</option>
+              <option value="custom">Outro modelo...</option>
+            </select>
+            <input id="studioModelACustom" type="text" placeholder="Ex: gemini-nano-banana-2.1" style="display:none; margin-top:6px;" />
+          </div>
+          <button id="btnStudioRun" type="button" class="btn btn-teal" onclick="runStudioEnhance()">
+            1º OK — Reformular foto com IA
+          </button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
+          <span style="font-size:12px; color:var(--muted);">
+            Melhoria automática: aumenta a qualidade e mantém o produto idêntico em fundo branco (#FFFFFF).
+          </span>
+        </div>
+
+        <details style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--muted);">
+            Comparar com outro modelo (opcional)
+          </summary>
+          <div style="margin-top:8px; max-width:340px;">
+            <label class="field-label" for="studioModelB">Segundo modelo para comparar</label>
+            <select id="studioModelB" onchange="toggleStudioCustom('B')">
+              <option value="" selected>Nenhum (usar só o padrão)</option>
+              <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite (Mais barato)</option>
+              <option value="gemini-nano-banana-2.1">Nano Banana 2.1</option>
+              <option value="gemini-3.1-flash-image">Nano Banana 2 (Alta fidelidade)</option>
+              <option value="gemini-3-pro-image">Nano Banana Pro (Máxima precisão)</option>
+              <option value="custom">Outro modelo...</option>
+            </select>
+            <input id="studioModelBCustom" type="text" placeholder="Ex: gemini-3-pro-image" style="display:none; margin-top:6px;" />
+          </div>
+        </details>
+      </div>
+
+      <div id="studioStatus" class="hint" style="margin-top:10px;"></div>
+
+      <div id="compareNav" class="compare-nav">
+        <button type="button" class="btn btn-outline btn-xs" onclick="scrollStudioCompare(-1)">← Anterior</button>
+        <button type="button" class="btn btn-outline btn-xs" onclick="scrollStudioCompare(1)">Próxima →</button>
+      </div>
+      <div class="compare-carousel-wrap">
+        <div id="studioCompareGrid" class="compare-grid"></div>
+      </div>
+      <div id="studioSaveResult" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ZOOM ==================== -->
+  <div id="zoomModal" class="modal-bg" onclick="if(event.target===this) closeModal('zoomModal')">
+    <div class="modal" style="max-width:960px;">
+      <div class="modal-head">
+        <h3 id="zoomTitle">Inspeção da foto</h3>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <div class="zoom-controls" aria-label="Controles de zoom">
+            <button type="button" class="btn btn-ghost btn-xs" onclick="stepZoom(-0.25)" title="Diminuir zoom">−</button>
+            <span id="zoomPctLabel" class="zoom-pct">Ajustar</span>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="stepZoom(0.25)" title="Aumentar zoom">+</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="setZoomLevel(0)" title="Ajustar à tela">Ajustar</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="setZoomLevel(1)" title="Tamanho real (100%)">100%</button>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
+            <input type="checkbox" id="chkGuides" onchange="toggleZoomGuides()" /> Guias de centro
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('zoomModal')">Fechar</button>
+        </div>
+      </div>
+      <div id="zoomViewport" class="zoom-viewport">
+        <div id="zoomStage" class="zoom-stage">
+          <img id="zoomImg" src="" alt="Foto ampliada" />
+          <div id="zoomGuides" class="zoom-guides">
+            <div class="g-v"></div>
+            <div class="g-h"></div>
+            <div class="g-box"></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:8px; font-size:11.5px; color:var(--muted);">
+        Dica: use a rodinha do mouse, clique duplo na foto ou os botões acima para dar zoom. Com zoom ativo, arraste para mover.
+      </div>
+      <div id="zoomMeta" style="margin-top:10px; font-size:12.5px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_TOKEN = {{ session_token | tojson }};
+    const BRL_RATE = 6.50;
+    let ITEMS = [];
+    let CURRENT_VIEW = "start";
+    let CURRENT_FILTER = "ALL";
+    let SELECTED = new Set();
+    let EXPANDED = new Set();
+    let PHOTO_QUEUE = []; // [{sku, image_index}]
+    let STUDIO_CTX = null;
+    let PENDING_AI_REQ = null;
+    let ACTIVE_JOB_ID = null;
+
+    function apiPost(url, payload) {
+      return fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Auditor-Token": SESSION_TOKEN },
+        body: payload !== undefined ? JSON.stringify(payload) : "{}"
+      });
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+
+    function safeUrl(u) {
+      const s = String(u || "").trim();
+      return /^https?:\/\//i.test(s) ? s : "";
+    }
+
+    function statusClass(st) {
+      if (st === "ERRO CRÍTICO" || st === "ERRO") return "crit";
+      if (st === "ATENÇÃO") return "warn";
+      if (st === "INCONCLUSIVO") return "inc";
+      return "ok";
+    }
+
+    function finalStatusOf(it) {
+      return it?.audit?.final_status || it?.audit?.overall_status || "OK";
+    }
+
+    function _photoKey(sku, idx) { return `${sku}::${idx}`; }
+    function isPhotoQueued(sku, idx) {
+      return PHOTO_QUEUE.some(x => _photoKey(x.sku, x.image_index) === _photoKey(sku, idx));
+    }
+
+    function switchView(name) {
+      CURRENT_VIEW = name;
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${name}`).classList.add("active");
+      document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.view === name));
+      if (name === "results") renderResults();
+      if (name === "photos") renderPhotosView();
+    }
+
+    function openSettings() { document.getElementById("settingsModal").classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function showBanner(msg, kind = "") {
+      const el = document.getElementById("queueBanner");
+      el.innerHTML = msg;
+      el.className = "status-banner show" + (kind ? ` ${kind}` : "");
+    }
+
+    function updateCounters() {
+      const badPhotos = getBadPhotosList().length;
+      document.getElementById("tabResultsCount").textContent = ITEMS.length;
+      const pEl = document.getElementById("tabPhotosCount");
+      pEl.textContent = badPhotos;
+      pEl.className = "nav-count" + (badPhotos > 0 ? " warn" : "");
+      const aiBtn = document.getElementById("btnRunAiPreview");
+      if (aiBtn && !ACTIVE_JOB_ID) aiBtn.textContent = `Conferir descrições IA (${SELECTED.size})`;
+      const nextBtn = document.getElementById("btnOpenNextPhoto");
+      if (nextBtn) {
+        nextBtn.disabled = PHOTO_QUEUE.length === 0;
+        nextBtn.textContent = `Abrir próxima marcada (${PHOTO_QUEUE.length})`;
+      }
+      const sNext = document.getElementById("btnStudioNext");
+      if (sNext) sNext.style.display = PHOTO_QUEUE.length > 0 ? "inline-flex" : "none";
+    }
+
+    async function loadPainelLotes() {
+      try {
+        const resp = await fetch("/api/painel_lotes");
+        const data = await resp.json();
+        const sel = document.getElementById("painelLoteSelect");
+        const lotes = data.lotes || [];
+        sel.innerHTML = lotes.length
+          ? `<option value="">Ou escolher lote do Painel...</option>` + lotes.map(l =>
+              `<option value="${esc(l.id)}">Painel: ${esc(l.id.slice(0,8))}… (${l.skus_count} SKUs)</option>`
+            ).join("")
+          : `<option value="">Nenhum lote do Painel</option>`;
+      } catch (e) {}
+    }
+
+    function onPainelSelectChange() {
+      const val = document.getElementById("painelLoteSelect").value;
+      if (val) showBanner(`Lote do Painel selecionado. Clique em <b>Enviar p/ fila e auditar grátis</b> para preparar a coleta.`);
+    }
+
+    async function loadState(syncConfig = true) {
+      try {
+        const resp = await fetch("/api/state");
+        const data = await resp.json();
+        ITEMS = data.items || [];
+
+        if (data.config && syncConfig) {
+          const savedModel = data.config.model || "";
+          const sel = document.getElementById("aiModel");
+          if ([...sel.options].some(o => o.value === savedModel)) {
+            sel.value = savedModel;
+          } else if (savedModel) {
+            sel.value = "custom";
+            document.getElementById("customModelWrap").style.display = "block";
+            document.getElementById("customModel").value = savedModel;
+          }
+          if (data.config.monthly_limit_usd != null) {
+            document.getElementById("monthlyLimit").value = Number(data.config.monthly_limit_usd).toFixed(2);
+          }
+          if (data.config.downloads_dir) {
+            document.getElementById("downloadsDir").value = data.config.downloads_dir;
+          }
+          document.getElementById("keyHint").innerHTML = data.config.has_gemini_key
+            ? "✅ Chave Gemini salva localmente neste PC."
+            : "Salve sua chave do Google AI Studio para conferir com IA e melhorar fotos.";
+          document.getElementById("catalogPill").textContent = data.config.catalog_loaded
+            ? `Catálogo local: ${data.config.catalog_skus} SKUs`
+            : "Catálogo local não encontrado";
+        }
+
+        if (data.monthly_usage) {
+          const used = Number(data.monthly_usage.estimated_usd || 0);
+          const lim = Number(data.config?.monthly_limit_usd || 9.50);
+          const pct = Math.min(100, Math.round((used / Math.max(0.01, lim)) * 100));
+          const locked = used >= lim;
+          const dot = document.getElementById("topUsageDot");
+          dot.className = "usage-dot" + (locked ? " crit" : (pct >= 80 ? " warn" : ""));
+          document.getElementById("topUsageText").textContent = `US$ ${used.toFixed(2)} / ${lim.toFixed(2)}`;
+          const bar = document.getElementById("budgetBar");
+          bar.style.width = pct + "%";
+          bar.style.background = locked ? "var(--crit)" : (pct >= 80 ? "var(--warn)" : "var(--ok)");
+          document.getElementById("budgetText").innerHTML =
+            `Uso em ${esc(data.monthly_usage.month)}: <b>US$ ${used.toFixed(2)} / US$ ${lim.toFixed(2)}</b> (~R$ ${(used * BRL_RATE).toFixed(2)} • ${pct}%)`;
+        }
+
+        updateCounters();
+        if (CURRENT_VIEW === "results") renderResults();
+        if (CURRENT_VIEW === "photos") renderPhotosView();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function refreshState() {
+      try {
+        await apiPost("/api/reaudit_local", {});
+      } catch (e) {}
+      await loadState(false);
+    }
+
+    async function refreshAndGoResults() {
+      await loadState(false);
+      switchView("results");
+    }
+
+    async function pullSkusFromDownloads() {
+      const resp = await fetch("/api/local_photo_folders");
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) return showBanner(esc(data.error || "Erro ao ler Downloads."), "err");
+      const folders = data.folders || [];
+      if (!folders.length) return showBanner(`Nenhuma pasta de SKU encontrada em <code>${esc(data.downloads_dir)}</code>.`, "err");
+      const skus = [...new Set(folders.map(f => f.sku))];
+      document.getElementById("skusInput").value = skus.join("\n");
+      document.getElementById("painelLoteSelect").value = "";
+      showBanner(`<b>${skus.length} SKU(s)</b> puxado(s) da pasta Downloads. Clique em <b>Enviar p/ fila e auditar grátis</b>.`, "ok");
+    }
+
+    async function prepareMainQueue() {
+      const loteId = document.getElementById("painelLoteSelect").value;
+      const text = document.getElementById("skusInput").value.trim();
+      if (!loteId && !text) {
+        return showBanner("Cole pelo menos 1 SKU, puxe de Downloads ou escolha um lote do Painel.", "err");
+      }
+      const payload = text ? { skus_text: text } : { lote_id: loteId };
+      const resp = await apiPost("/api/extension/prepare_queue", payload);
+      const data = await resp.json();
+      if (!resp.ok) return showBanner(esc(data.error || "Erro ao preparar fila."), "err");
+      if (!text && Array.isArray(data.items)) {
+        document.getElementById("skusInput").value = data.items.map(x => x.sku).join("\n");
+      }
+      showBanner(
+        `✅ <b>${data.total} SKU(s)</b> enviado(s) para a fila da extensão Opera. Agora clique no ícone <b>Coletor Syma</b> no Opera para coletar e depois em <b>Ver resultados</b>.`,
+        "ok"
+      );
+    }
+
+    function loadSample() {
+      document.getElementById("skusInput").value = "56672\n58058\n56992\n52256\n57743";
+    }
+
+    async function saveConfig() {
+      let model = document.getElementById("aiModel").value;
+      if (model === "custom") model = document.getElementById("customModel").value.trim();
+      const key = document.getElementById("aiKey").value.trim();
+      const limRaw = parseFloat((document.getElementById("monthlyLimit").value || "9.50").replace(",", "."));
+      const dlDir = document.getElementById("downloadsDir").value.trim();
+      const payload = { model };
+      if (!isNaN(limRaw) && limRaw > 0) payload.monthly_limit_usd = limRaw;
+      if (key) payload.gemini_key = key;
+      if (dlDir) payload.downloads_dir = dlDir;
+      const resp = await apiPost("/api/config", payload);
+      if (resp.ok) {
+        document.getElementById("aiKey").value = "";
+        closeModal("settingsModal");
+        await loadState(true);
+      }
+    }
+
+    async function refreshGeminiModels() {
+      const key = document.getElementById("aiKey").value.trim();
+      const resp = await apiPost("/api/gemini_models", { api_key: key });
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error || "Erro ao listar modelos.");
+      const sel = document.getElementById("aiModel");
+      sel.innerHTML = data.models.map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join("") +
+        `<option value="custom">Outro modelo...</option>`;
+      alert(`${data.models.length} modelos carregados da sua chave.`);
+    }
+
+    async function resetMonthlyUsage() {
+      if (!confirm("Zerar o contador local de gasto estimado deste mês?")) return;
+      await apiPost("/api/usage/reset");
+      loadState(false);
+    }
+
+    async function saveBatch() {
+      const name = prompt("Nome do lote:", `Lote_${new Date().toISOString().slice(0,10)}_${ITEMS.length}SKUs`);
+      if (!name) return;
+      const resp = await apiPost("/api/batches/save", { name });
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error || "Erro ao salvar.");
+      loadState(false);
+      showBanner(`Lote <b>${esc(data.name)}</b> salvo.`, "ok");
+    }
+
+    async function loadSelectedBatch() {
+      const name = document.getElementById("batchSelect").value;
+      if (!name) return alert("Escolha um lote salvo primeiro.");
+      const resp = await apiPost("/api/batches/load", { name });
+      if (resp.ok) {
+        SELECTED.clear();
+        EXPANDED.clear();
+        await loadState(false);
+        switchView("results");
+      }
+    }
+
+    async function deleteSelectedBatch() {
+      const name = document.getElementById("batchSelect").value;
+      if (!name || !confirm(`Excluir o lote '${name}'?`)) return;
+      await apiPost("/api/batches/delete", { name });
+      loadState(false);
+    }
+
+    async function clearAll() {
+      if (!confirm("Limpar os resultados carregados da tela? (Lotes salvos continuam intactos)")) return;
+      const resp = await apiPost("/api/clear");
+      if (!resp.ok) {
+        const d = await resp.json();
+        return alert(d.error || "Não foi possível limpar.");
+      }
+      SELECTED.clear();
+      EXPANDED.clear();
+      PHOTO_QUEUE = [];
+      await loadState(false);
+    }
+
+    async function resetAllData() {
+      const ok = confirm(
+        "Limpar TUDO para começar do zero?\n\n" +
+        "Será removido:\n" +
+        "• Resultados carregados (ultimo_lote.json)\n" +
+        "• Fila da extensão Opera\n" +
+        "• Lotes salvos\n" +
+        "• Cache local de imagens\n\n" +
+        "Será MANTIDO:\n" +
+        "• Sua chave da Gemini API e configurações\n" +
+        "• Contador mensal de uso\n" +
+        "• Suas fotos já salvas em Downloads"
+      );
+      if (!ok) return;
+      const resp = await apiPost("/api/reset_all", { clear_batches: true, clear_cache: true });
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error || "Não foi possível limpar tudo.");
+      SELECTED.clear();
+      EXPANDED.clear();
+      PHOTO_QUEUE = [];
+      document.getElementById("skusInput").value = "";
+      document.getElementById("painelLoteSelect").value = "";
+      document.getElementById("searchBox").value = "";
+      closeModal("settingsModal");
+      await loadState(false);
+      switchView("start");
+      showBanner("Tudo limpo! Pronto para começar do zero.", "ok");
+    }
+
+    function setBusyUI(isBusy, jobId = null) {
+      ACTIVE_JOB_ID = isBusy ? jobId : null;
+      const bA = document.getElementById("btnAudit");
+      if (bA) bA.disabled = isBusy;
+      const bP = document.getElementById("btnRunAiPreview");
+      if (bP) bP.disabled = isBusy;
+      if (!isBusy) updateCounters();
+    }
+
+    async function cancelActiveJob() {
+      if (!ACTIVE_JOB_ID) return;
+      document.getElementById("btnStop").disabled = true;
+      await apiPost(`/api/job/${ACTIVE_JOB_ID}/cancel`);
+      document.getElementById("aiJobText").textContent = "Parando após o item atual...";
+    }
+
+    function _monitorLocalJob(jobId) {
+      const wrap = document.getElementById("progressWrap");
+      const bar = document.getElementById("progressBar");
+      const lbl = document.getElementById("progressLabel");
+      wrap.style.display = "block";
+      setBusyUI(true, jobId);
+      let lastDone = -1;
+      const poll = setInterval(async () => {
+        try {
+          const jd = await (await fetch(`/api/job/${jobId}`)).json();
+          const pct = jd.total ? Math.round((jd.done / jd.total) * 100) : 0;
+          bar.style.width = Math.max(8, pct) + "%";
+          lbl.textContent = `Auditando: ${jd.done}/${jd.total}${jd.current ? " — SKU " + jd.current : ""}`;
+          if (jd.done !== lastDone) { lastDone = jd.done; await loadState(false); }
+          if (jd.status === "completed") {
+            clearInterval(poll);
+            setBusyUI(false);
+            wrap.style.display = "none";
+            if (jd.stopped_reason) alert(jd.stopped_reason);
+            await loadState(false);
+            switchView("results");
+          }
+        } catch (e) {
+          clearInterval(poll);
+          setBusyUI(false);
+          wrap.style.display = "none";
+        }
+      }, 700);
+    }
+
+    async function startAudit() {
+      const text = document.getElementById("skusInput").value.trim();
+      if (!text) return showBanner("Cole pelo menos 1 SKU antes de rodar o scraping direto.", "err");
+      const resp = await apiPost("/api/audit", {
+        skus_text: text,
+        force_refresh: document.getElementById("chkForceRefresh").checked
+      });
+      const data = await resp.json();
+      if (!resp.ok) return showBanner(esc(data.error || "Erro ao iniciar."), "err");
+      _monitorLocalJob(data.job_id);
+    }
+
+    async function importPainelLote() {
+      const loteId = document.getElementById("painelLoteSelect").value;
+      if (!loteId) return showBanner("Escolha um lote do Painel primeiro.", "err");
+      const resp = await apiPost("/api/painel_lotes/import", { lote_id: loteId });
+      const data = await resp.json();
+      if (!resp.ok) return showBanner(esc(data.error || "Erro ao importar."), "err");
+      document.getElementById("skusInput").value = (data.skus || []).join("\n");
+      _monitorLocalJob(data.job_id);
+    }
+
+    /* -------- Resultados & IA -------- */
+    function setFilter(st) {
+      CURRENT_FILTER = st;
+      document.querySelectorAll(".kpi-card").forEach(c => c.classList.toggle("active", c.dataset.filter === st));
+      renderResults();
+    }
+
+    function isDescLenAlert(it) {
+      const descLen = String(it?.product?.desc_text || "").trim().length;
+      if (descLen < 80 || descLen > 1800) return true;
+      return ((it?.audit?.catalog_issues) || []).some(iss => {
+        const m = String(iss.msg || "").toLowerCase();
+        return m.includes("descrição") && (m.includes("muito curta") || m.includes("muito longa") || m.includes("muito extensa"));
+      });
+    }
+
+    function getFilteredItems() {
+      const q = (document.getElementById("searchBox").value || "").toLowerCase().trim();
+      const extra = document.getElementById("extraFilter").value;
+      return ITEMS.filter(it => {
+        const fst = finalStatusOf(it);
+        const hasUrlIssue = ((it?.audit?.url_issues) || []).length > 0;
+        if (CURRENT_FILTER === "URL") {
+          if (!hasUrlIssue) return false;
+        } else if (CURRENT_FILTER !== "ALL" && fst !== CURRENT_FILTER) {
+          return false;
+        }
+        if (extra === "ALERTS_LOCAL" && (it?.audit?.overall_status || "OK") === "OK") return false;
+        if (extra === "URL_ALERTS" && !hasUrlIssue) return false;
+        if (extra === "DESC_LEN" && !isDescLenAlert(it)) return false;
+        if (extra === "PENDING" && it.reviewed) return false;
+        if (extra === "REVIEWED" && !it.reviewed) return false;
+        if (q) {
+          const hay = `${it.sku} ${it.product?.title || ""} ${it.product?.vendor || ""} ${it.product?.handle || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function selectPreset(kind) {
+      SELECTED.clear();
+      if (kind === "VIS_ALERTS") {
+        getFilteredItems().forEach(it => {
+          if (it.found && ((it?.audit?.overall_status || "OK") !== "OK" || finalStatusOf(it) !== "OK")) {
+            SELECTED.add(it.sku);
+          }
+        });
+      }
+      updateCounters();
+      renderResults();
+    }
+
+    function toggleSelect(sku, checked, ev) {
+      if (ev) ev.stopPropagation();
+      if (checked) SELECTED.add(sku); else SELECTED.delete(sku);
+      updateCounters();
+    }
+
+    function toggleExpand(sku) {
+      if (EXPANDED.has(sku)) EXPANDED.delete(sku); else EXPANDED.add(sku);
+      renderResults();
+    }
+
+    async function toggleReviewed(sku, ev) {
+      if (ev) ev.stopPropagation();
+      const it = ITEMS.find(x => x.sku === sku);
+      if (!it) return;
+      const next = !it.reviewed;
+      await apiPost(`/api/review/${encodeURIComponent(sku)}`, { reviewed: next });
+      it.reviewed = next;
+      it.review_invalidated = false;
+      renderResults();
+    }
+
+    let PREVIEW_SKUS = [];
+
+    function _getAiParams(checkWeb = false) {
+      let model = document.getElementById("aiModel").value;
+      if (model === "custom") model = document.getElementById("customModel").value.trim();
+      return {
+        model: model || "gemini-3.5-flash-lite",
+        mode: "economico",
+        check_images: false,
+        check_manufacturer: Boolean(checkWeb),
+        force_reanalyze: false,
+        api_key: document.getElementById("aiKey").value.trim(),
+      };
+    }
+
+    async function openAiPreview(singleSku = null) {
+      const skus = singleSku ? [singleSku] : [...SELECTED];
+      if (!skus.length) return alert("Marque os SKUs que deseja conferir com IA (ou clique em 'Marcar c/ alertas').");
+      PREVIEW_SKUS = skus;
+      document.getElementById("chkPreviewWeb").checked = false;
+      document.getElementById("aiPreviewModal").classList.add("open");
+      await recalcAiPreview();
+    }
+
+    async function recalcAiPreview() {
+      const skus = PREVIEW_SKUS;
+      if (!skus.length) return;
+      const checkWeb = document.getElementById("chkPreviewWeb").checked;
+      const params = _getAiParams(checkWeb);
+      const body = document.getElementById("aiPreviewBody");
+      body.textContent = "Calculando estimativa...";
+      document.getElementById("btnConfirmAiRun").disabled = true;
+
+      const resp = await apiPost("/api/ai_preview", { skus, ...params });
+      const data = await resp.json();
+      if (!resp.ok) {
+        body.innerHTML = `<span style="color:var(--crit);">${esc(data.error || "Erro ao calcular prévia.")}</span>`;
+        return;
+      }
+
+      PENDING_AI_REQ = { skus, ...params };
+      const limitMsg = (data.to_send > 0 && data.already_at_limit)
+        ? `<div style="margin-top:8px; color:var(--crit); font-weight:700;">Trava mensal atingida (US$ ${Number(data.monthly_usage?.estimated_usd || 0).toFixed(2)} / ${Number(data.monthly_limit_usd).toFixed(2)}).</div>`
+        : (data.would_exceed_limit
+          ? `<div style="margin-top:8px; color:var(--warn); font-weight:700;">Pode ultrapassar o teto mensal configurado.</div>`
+          : "");
+
+      body.innerHTML = `
+        <div><b>Modelo:</b> ${esc(data.model)} (automático: modo econômico + cache)</div>
+        <div><b>Analisar:</b> Descrição / cadastro${checkWeb ? " + busca no fabricante (web)" : ""}</div>
+        <hr style="border:0; border-top:1px solid #e9d5ff; margin:8px 0;">
+        <div><b>Selecionados:</b> ${data.total_selected} • <b>Já conferidos (grátis):</b> <span style="color:var(--ok); font-weight:700;">${data.cached_hits}</span></div>
+        <div><b>Enviar agora à API:</b> <b>${data.to_send}</b> SKU(s)</div>
+        <div><b>Custo est. (máx.):</b> <b>US$ ${Number(data.estimated_cost_usd || 0).toFixed(4)}</b> (~R$ ${(Number(data.estimated_cost_usd || 0) * BRL_RATE).toFixed(2)})</div>
+        ${limitMsg}
+      `;
+      const btn = document.getElementById("btnConfirmAiRun");
+      btn.disabled = data.to_send > 0 && data.already_at_limit;
+      btn.textContent = data.to_send === 0 ? "Reaproveitar cache (0 tokens)" : `Enviar (${data.to_send} SKU${data.to_send > 1 ? "s" : ""})`;
+    }
+
+    async function confirmAndRunAi() {
+      if (!PENDING_AI_REQ) return;
+      const reqPayload = PENDING_AI_REQ;
+      closeModal("aiPreviewModal");
+
+      const resp = await apiPost("/api/ai_audit", reqPayload);
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error || "Erro ao iniciar IA.");
+
+      setBusyUI(true, data.job_id);
+      const jobBar = document.getElementById("aiJobBar");
+      const jobText = document.getElementById("aiJobText");
+      const jobProg = document.getElementById("aiJobProgress");
+      jobBar.classList.add("show");
+      document.getElementById("btnStop").disabled = false;
+      let lastDone = -1;
+
+      const poll = setInterval(async () => {
+        try {
+          const jd = await (await fetch(`/api/job/${data.job_id}`)).json();
+          const pct = jd.total ? Math.round((jd.done / jd.total) * 100) : 0;
+          jobProg.style.width = Math.max(8, pct) + "%";
+          jobText.textContent = `IA ${jd.done}/${jd.total}${jd.cached_hits ? " • cache: " + jd.cached_hits : ""} • US$ ${(jd.session_cost_usd || 0).toFixed(4)}`;
+          if (jd.done !== lastDone) { lastDone = jd.done; await loadState(false); }
+          if (jd.status === "completed") {
+            clearInterval(poll);
+            setBusyUI(false);
+            jobBar.classList.remove("show");
+            // Expande automaticamente os SKUs conferidos para o resultado aparecer na hora
+            (reqPayload.skus || []).forEach(s => EXPANDED.add(s));
+            if (jd.stopped_reason) alert(jd.stopped_reason);
+            else {
+              const errs = Object.keys(jd.errors || {});
+              if (errs.length) alert("Erros na IA:\n" + errs.map(k => `${k}: ${jd.errors[k]}`).join("\n"));
+            }
+            await loadState(false);
+          }
+        } catch (e) {
+          clearInterval(poll);
+          setBusyUI(false);
+          jobBar.classList.remove("show");
+        }
+      }, 1500);
+    }
+
+    function renderAiBlock(ai) {
+      if (!ai || !ai.result) return "";
+      const r = ai.result;
+      const u = ai.usage || {};
+      const cost = Number(ai.estimated_cost_usd || 0);
+      const imgErrs = (r.erros_imagens || []).map(e =>
+        `<li class="${e.severidade === 'critico' ? 'iss-critical' : 'iss-warning'}"><b>Foto #${esc(e.foto)}:</b> ${esc(e.descricao)}</li>`
+      ).join("");
+      const fabDivs = (r.divergencias_fabricante || []).map(d =>
+        `<li class="${d.severidade === 'critico' ? 'iss-critical' : 'iss-warning'}"><b>${esc(d.campo)}:</b> "${esc(d.anuncio)}" → oficial "${esc(d.oficial)}" ${d.fonte ? `<i>(${esc(d.fonte)})</i>` : ""}</li>`
+      ).join("");
+      const acts = (r.acoes_recomendadas || []).map(a => `<li>${esc(a)}</li>`).join("");
+      return `
+        <div class="ai-box">
+          <div class="ai-box-head">
+            <span>Conferência IA (${esc(ai.model)}) · <span class="badge b-${statusClass(r.status_ia)}">${esc(r.status_ia || "OK")}</span></span>
+            <span style="font-weight:500; font-size:11.5px;">${(u.total_tokens || 0).toLocaleString("pt-BR")} tokens · US$ ${cost.toFixed(4)}</span>
+          </div>
+          <div style="font-size:13px; color:#1f2937;">${esc(r.resumo || "")}</div>
+          ${imgErrs ? `<ul class="issue-list" style="margin-top:8px;">${imgErrs}</ul>` : ""}
+          ${fabDivs ? `<ul class="issue-list" style="margin-top:8px;">${fabDivs}</ul>` : ""}
+          ${acts ? `<ol style="margin:8px 0 0 18px; padding:0; font-size:12.5px;">${acts}</ol>` : ""}
+        </div>
+      `;
+    }
+
+    function renderResults() {
+      let crit = 0, warn = 0, ok = 0, urlCnt = 0;
+      ITEMS.forEach(it => {
+        const st = finalStatusOf(it);
+        if (st === "ERRO CRÍTICO") crit++;
+        else if (st === "ATENÇÃO") warn++;
+        else ok++;
+        if (((it?.audit?.url_issues) || []).length > 0) urlCnt++;
+      });
+      document.getElementById("kTotal").textContent = ITEMS.length;
+      document.getElementById("kCrit").textContent = crit;
+      document.getElementById("kWarn").textContent = warn;
+      document.getElementById("kOk").textContent = ok;
+      const kUrlEl = document.getElementById("kUrl");
+      if (kUrlEl) kUrlEl.textContent = urlCnt;
+      updateCounters();
+
+      const container = document.getElementById("resultsContainer");
+      if (!ITEMS.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Nenhum SKU carregado ainda</h3>
+            <p>Cole os SKUs na primeira aba, envie para a extensão Opera e depois clique em Atualizar.</p>
+            <button type="button" class="btn btn-primary" onclick="switchView('start')">Ir para Conferir SKUs</button>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = getFilteredItems();
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-state"><h3>Nenhum resultado para este filtro</h3><p>Limpe a busca ou troque o filtro acima.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(it => {
+        const p = it.product || {};
+        const a = it.audit || {};
+        const imgs = it.images || [];
+        const fst = finalStatusOf(it);
+        const sc = statusClass(fst);
+        const isOpen = EXPANDED.has(it.sku);
+        const badImgCount = imgs.filter(im => im.status && im.status !== "OK").length;
+        const catIssues = a.catalog_issues || [];
+        const urlIssues = a.url_issues || [];
+        const catActionable = catIssues.filter(x => x.severity !== "info");
+        const aiSt = it.ai?.result?.status_ia || "";
+        const thumb = imgs[0]?.filename
+          ? `<img class="sku-thumb" src="/images/${encodeURIComponent(it.sku)}/${encodeURIComponent(imgs[0].filename)}" loading="lazy" />`
+          : `<div class="sku-thumb" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);">Sem foto</div>`;
+
+        let bodyHtml = "";
+        if (isOpen) {
+          const catHtml = catIssues.length
+            ? `<ul class="issue-list">${catIssues.map(x => `<li class="iss-${x.severity}">${esc(x.msg)}</li>`).join("")}</ul>`
+            : `<div class="badge b-ok">Nenhum erro de descrição/especificações</div>`;
+
+          bodyHtml = `
+            <div class="sku-body">
+              <div class="sku-body-links">
+                ${safeUrl(p.url) ? `<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">Abrir produto no site ↗</a>` : ""}
+                ${p.vendor ? `<span>Marca: <b>${esc(p.vendor)}</b></span>` : ""}
+                ${p.barcode ? `<span>EAN: <b>${esc(p.barcode)}</b></span>` : ""}
+                ${p.price ? `<span>Preço: <b>R$ ${esc(p.price)}</b></span>` : ""}
+                ${p.weight_grams != null ? `<span>Peso: <b>${p.weight_grams}g</b></span>` : ""}
+              </div>
+              <div>
+                <div class="section-title">Descrição & Especificações</div>
+                ${catHtml}
+              </div>
+              ${urlIssues.length ? `
+                <div style="margin-top:12px; padding:10px 12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+                  <div class="section-title" style="color:var(--muted); margin-bottom:6px;">URL</div>
+                  <ul class="issue-list">${urlIssues.map(x => `<li class="iss-info">${esc(x.msg)}</li>`).join("")}</ul>
+                </div>
+              ` : ""}
+              ${renderAiBlock(it.ai)}
+            </div>
+          `;
+        }
+
+        const descSummary = catActionable.length
+          ? `${catActionable[0].msg}${catActionable.length > 1 ? ` (+${catActionable.length - 1})` : ""}`
+          : (catIssues.length ? catIssues[0].msg : "OK");
+        const urlSummaryLine = urlIssues.length
+          ? `<div style="color:var(--muted); font-size:11.5px;"><b>URL:</b> <span>${esc(urlIssues[0].msg)}${urlIssues.length > 1 ? ` (+${urlIssues.length - 1})` : ""}</span></div>`
+          : "";
+
+        return `
+          <div class="sku-card ${sc} ${it.reviewed ? "reviewed" : ""}">
+            <div class="sku-row" onclick="toggleExpand('${esc(it.sku)}')">
+              <input type="checkbox" ${SELECTED.has(it.sku) ? "checked" : ""} onclick="event.stopPropagation()" onchange="toggleSelect('${esc(it.sku)}', this.checked, event)" />
+              <div class="sku-info">
+                <div class="sku-title">${esc(it.sku)} — ${esc(p.title || "(Sem título)")}</div>
+                <div class="sku-sub" style="flex-direction:column; gap:3px; margin-top:4px;">
+                  <div>
+                    <b style="color:${catActionable.length ? "var(--warn)" : "var(--ok)"};">Descrição:</b>
+                    <span>${esc(descSummary)}</span>
+                  </div>
+                  ${urlSummaryLine}
+                </div>
+              </div>
+              <div class="sku-badges" onclick="event.stopPropagation()">
+                ${aiSt ? `<span class="badge b-purple" style="cursor:pointer;" onclick="toggleExpand('${esc(it.sku)}')" title="Ver resultado da IA">IA: ${esc(aiSt)}</span>` : ""}
+                <button type="button" class="btn btn-outline btn-xs" onclick="openAiPreview('${esc(it.sku)}')" title="Conferir descrição/cadastro deste SKU com IA">
+                  IA descrição
+                </button>
+                <button type="button" class="btn btn-xs ${it.reviewed ? "btn-success" : "btn-outline"}" onclick="toggleReviewed('${esc(it.sku)}', event)">
+                  ${it.reviewed ? "✓" : "Revisar"}
+                </button>
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* -------- Fotos (aba separada) -------- */
+    function getBadPhotosList() {
+      const out = [];
+      ITEMS.forEach(it => {
+        (it.images || []).forEach(im => {
+          if (im.filename && (im.status !== "OK" || isPhotoQueued(it.sku, im.index))) {
+            out.push({ sku: it.sku, title: it.product?.title || "", im });
+          }
+        });
+      });
+      return out;
+    }
+
+    function togglePhotoQueue(sku, imgIdx, checked, ev) {
+      if (ev) ev.stopPropagation();
+      const k = _photoKey(sku, imgIdx);
+      const pos = PHOTO_QUEUE.findIndex(x => _photoKey(x.sku, x.image_index) === k);
+      if (checked && pos === -1) PHOTO_QUEUE.push({ sku, image_index: Number(imgIdx) });
+      else if (!checked && pos !== -1) PHOTO_QUEUE.splice(pos, 1);
+      updateCounters();
+      if (CURRENT_VIEW === "photos") renderPhotosView();
+    }
+
+    function openNextQueuedPhoto() {
+      if (!PHOTO_QUEUE.length) return;
+      const next = PHOTO_QUEUE.shift();
+      updateCounters();
+      if (CURRENT_VIEW === "photos") renderPhotosView();
+      openStudioModal(next.sku, next.image_index);
+    }
+
+    function renderPhotosView() {
+      updateCounters();
+      const mode = document.getElementById("photoFilterMode").value;
+      const list = [];
+      ITEMS.forEach(it => {
+        (it.images || []).forEach(im => {
+          if (!im.filename) return;
+          const queued = isPhotoQueued(it.sku, im.index);
+          const bad = im.status && im.status !== "OK";
+          if (mode === "QUEUED" && !queued) return;
+          if (mode === "BAD_OR_QUEUED" && !bad && !queued) return;
+          list.push({ sku: it.sku, title: it.product?.title || "", im, queued });
+        });
+      });
+
+      const container = document.getElementById("photosGridContainer");
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Nenhuma foto pendente aqui</h3>
+            <p>${ITEMS.length ? "Todas as fotos carregadas estão OK ou troque o filtro acima." : "Carregue alguns SKUs primeiro para ver as fotos."}</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Agrupa fotos por SKU
+      const groups = new Map();
+      list.forEach(entry => {
+        if (!groups.has(entry.sku)) groups.set(entry.sku, { sku: entry.sku, title: entry.title, entries: [] });
+        groups.get(entry.sku).entries.push(entry);
+      });
+
+      container.innerHTML = Array.from(groups.values()).map(g => `
+        <div style="margin-bottom:20px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+            <div style="font-size:14px; font-weight:700; color:#111827;">
+              SKU ${esc(g.sku)}${g.title ? ` — ${esc(g.title)}` : ""}
+            </div>
+            <span class="badge b-inc">${g.entries.length} foto(s)</span>
+          </div>
+          <div class="photos-grid">
+            ${g.entries.map(({ sku, im, queued }) => {
+              const orig = safeUrl(im.url);
+              const rawIssue = (im.issues || [])[0]?.msg || "Sem alerta local";
+              // Simplifica textos antigos já salvos no cache para linguagem de leigo
+              const firstIssue = rawIssue
+                .replace(/Arquivo leve \([^)]+\) com perda de qualidade \([^)]+\)\.?/i, "Qualidade baixa (imagem leve demais ou com perda de nitidez).")
+                .replace(/Artefatos de compressão JPEG 8×8 detectados \([^)]+\)\.?/i, "Qualidade ruim (imagem muito comprimida / quadriculada).")
+                .replace(/Baixa nitidez \/ aparência borrada \([^)]+\)\.?/i, "Imagem borrada ou com pouca nitidez.");
+
+              // Se o alerta cita outra foto (ex.: "foto #8"), mostra a miniatura dela para comparar fácil
+              const refMatch = rawIssue.match(/foto\s*#(\d+)/i);
+              const skuItem = ITEMS.find(x => x.sku === sku);
+              const refImg = refMatch && skuItem
+                ? (skuItem.images || []).find(x => Number(x.index) === Number(refMatch[1]) && x.filename)
+                : null;
+              const compareHtml = refImg ? `
+                <div onclick="openZoom('${esc(sku)}', ${refImg.index})" style="display:flex; align-items:center; gap:8px; padding:6px 8px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; cursor:pointer;" title="Clique para ampliar a Foto #${refImg.index}">
+                  <img src="/images/${encodeURIComponent(sku)}/${encodeURIComponent(refImg.filename)}" style="width:38px; height:38px; object-fit:contain; background:#fff; border:1px solid var(--border); border-radius:6px;" loading="lazy" />
+                  <div style="font-size:11.5px; color:#334155; line-height:1.25;">
+                    <b>Comparar com Foto #${refImg.index}</b><br />
+                    <span style="color:var(--primary);">Clique para ampliar</span>
+                  </div>
+                </div>
+              ` : "";
+
+              return `
+                <div class="photo-tile ${queued ? "selected" : ""}">
+                  <div class="img-frame" onclick="togglePhotoQueue('${esc(sku)}', ${im.index}, ${!queued}, event)" title="${queued ? 'Clique na imagem para tirar da fila' : 'Clique na imagem para colocar na fila'}">
+                    ${queued ? `<span class="img-queue-pill">✓ Na fila</span>` : ""}
+                    <button type="button" class="img-zoom-btn" onclick="event.stopPropagation(); openZoom('${esc(sku)}', ${im.index})" title="Dar zoom na imagem" aria-label="Dar zoom na imagem">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        <line x1="11" y1="8" x2="11" y2="14"></line>
+                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                      </svg>
+                    </button>
+                    <img src="/images/${encodeURIComponent(sku)}/${encodeURIComponent(im.filename)}" loading="lazy" />
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <b style="font-size:13px;">Foto #${im.index}</b>
+                    <span class="badge b-${statusClass(im.status)}">${esc(im.status)}</span>
+                  </div>
+                  <div class="photo-tile-meta" style="color:${im.status !== 'OK' ? 'var(--crit)' : 'var(--muted)'};">
+                    ${esc(firstIssue)}
+                  </div>
+                  ${compareHtml}
+                  <div style="display:flex; align-items:center; justify-content:space-between; font-size:11.5px; color:var(--muted);">
+                    <span>${im.width || 0}×${im.height || 0} · ${esc(im.magic || "?")}</span>
+                    ${orig ? `<a href="${esc(orig)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:none;">Link original ↗</a>` : ""}
+                  </div>
+                  <div style="display:flex; gap:6px; align-items:center; margin-top:2px;">
+                    <button type="button" class="btn btn-teal btn-sm" style="width:100%;" onclick="openStudioModal('${esc(sku)}', ${im.index})">
+                      Melhorar com IA
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /* -------- Zoom -------- */
+    let ZOOM_SCALE = 0; // 0 = ajustar à tela
+    let ZOOM_NAT_W = 0;
+    let ZOOM_NAT_H = 0;
+
+    function toggleZoomGuides() {
+      document.getElementById("zoomGuides").style.display = document.getElementById("chkGuides").checked ? "block" : "none";
+    }
+
+    function applyZoomLayout() {
+      const vp = document.getElementById("zoomViewport");
+      const img = document.getElementById("zoomImg");
+      const lbl = document.getElementById("zoomPctLabel");
+      if (!vp || !img) return;
+      if (!ZOOM_SCALE || ZOOM_SCALE <= 0) {
+        img.style.width = "auto";
+        img.style.height = "auto";
+        img.style.maxWidth = "100%";
+        img.style.maxHeight = "64vh";
+        vp.classList.remove("zoomed");
+        lbl.textContent = "Ajustar";
+      } else {
+        const baseW = ZOOM_NAT_W || img.naturalWidth || 800;
+        const baseH = ZOOM_NAT_H || img.naturalHeight || 800;
+        img.style.maxWidth = "none";
+        img.style.maxHeight = "none";
+        img.style.width = Math.round(baseW * ZOOM_SCALE) + "px";
+        img.style.height = Math.round(baseH * ZOOM_SCALE) + "px";
+        vp.classList.add("zoomed");
+        lbl.textContent = Math.round(ZOOM_SCALE * 100) + "%";
+      }
+    }
+
+    function setZoomLevel(scale) {
+      if (scale <= 0) {
+        ZOOM_SCALE = 0;
+      } else {
+        ZOOM_SCALE = Math.max(0.25, Math.min(4, Math.round(scale * 100) / 100));
+      }
+      applyZoomLayout();
+    }
+
+    function stepZoom(delta) {
+      const img = document.getElementById("zoomImg");
+      let cur = ZOOM_SCALE;
+      if (!cur || cur <= 0) {
+        const baseW = ZOOM_NAT_W || img.naturalWidth || 1;
+        cur = img.clientWidth ? (img.clientWidth / baseW) : 0.75;
+      }
+      setZoomLevel(cur + delta);
+    }
+
+    function _initZoomInteractions() {
+      const vp = document.getElementById("zoomViewport");
+      if (!vp || vp.dataset.bound) return;
+      vp.dataset.bound = "1";
+
+      vp.addEventListener("wheel", (e) => {
+        if (!document.getElementById("zoomModal").classList.contains("open")) return;
+        e.preventDefault();
+        stepZoom(e.deltaY < 0 ? 0.2 : -0.2);
+      }, { passive: false });
+
+      vp.addEventListener("dblclick", () => {
+        if (!ZOOM_SCALE || ZOOM_SCALE < 1.5) setZoomLevel(2);
+        else setZoomLevel(0);
+      });
+
+      let dragging = false, startX = 0, startY = 0, scrollL = 0, scrollT = 0;
+      vp.addEventListener("mousedown", (e) => {
+        if (!vp.classList.contains("zoomed")) return;
+        dragging = true;
+        vp.classList.add("dragging");
+        startX = e.clientX;
+        startY = e.clientY;
+        scrollL = vp.scrollLeft;
+        scrollT = vp.scrollTop;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        vp.scrollLeft = scrollL - (e.clientX - startX);
+        vp.scrollTop = scrollT - (e.clientY - startY);
+      });
+      window.addEventListener("mouseup", () => {
+        if (!dragging) return;
+        dragging = false;
+        vp.classList.remove("dragging");
+      });
+    }
+
+    function openZoomUrl(src, title, metaHtml = "", natW = 0, natH = 0) {
+      if (!src) return;
+      _initZoomInteractions();
+      const img = document.getElementById("zoomImg");
+      ZOOM_NAT_W = Number(natW || 0);
+      ZOOM_NAT_H = Number(natH || 0);
+      ZOOM_SCALE = 0;
+      document.getElementById("chkGuides").checked = false;
+      document.getElementById("zoomTitle").textContent = title || "Inspeção da foto";
+      img.onload = () => {
+        if (!ZOOM_NAT_W) ZOOM_NAT_W = img.naturalWidth || 800;
+        if (!ZOOM_NAT_H) ZOOM_NAT_H = img.naturalHeight || 800;
+        applyZoomLayout();
+      };
+      img.src = src;
+      toggleZoomGuides();
+      applyZoomLayout();
+      document.getElementById("zoomMeta").innerHTML = metaHtml || "";
+      document.getElementById("zoomModal").classList.add("open");
+    }
+
+    function openZoom(sku, imgIdx) {
+      const it = ITEMS.find(x => x.sku === sku);
+      const im = it?.images?.find(x => Number(x.index) === Number(imgIdx));
+      if (!im) return;
+      const orig = safeUrl(im.url);
+      const meta = `
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <span><b>${esc(im.magic || "?")}</b> · ${im.size_kb || 0} KB</span>
+          ${orig ? `<a class="btn btn-outline btn-xs" href="${esc(orig)}" target="_blank" rel="noopener noreferrer">Abrir original ↗</a>` : ""}
+        </div>
+        ${(im.issues || []).length ? `<ul class="issue-list" style="margin-top:8px;">${im.issues.map(i => `<li class="iss-${i.severity}">${esc(i.msg)}</li>`).join("")}</ul>` : ""}
+      `;
+      openZoomUrl(
+        `/images/${encodeURIComponent(sku)}/${encodeURIComponent(im.filename)}`,
+        `SKU ${sku} · Foto #${im.index} (${im.width || 0}×${im.height || 0})`,
+        meta,
+        im.width,
+        im.height
+      );
+    }
+
+    function _zoomBtnHtml(src, title) {
+      return `
+        <button type="button" class="img-zoom-btn" data-zsrc="${esc(src)}" data-ztitle="${esc(title)}" onclick="event.stopPropagation(); openZoomUrl(this.dataset.zsrc, this.dataset.ztitle)" title="Dar zoom na imagem" aria-label="Dar zoom na imagem">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="11" y1="8" x2="11" y2="14"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+        </button>
+      `;
+    }
+
+    /* -------- Estúdio de Foto IA (2 OKs) -------- */
+    function toggleStudioCustom(which) {
+      const sel = document.getElementById(`studioModel${which}`);
+      document.getElementById(`studioModel${which}Custom`).style.display = sel.value === "custom" ? "block" : "none";
+    }
+    function _getStudioModel(which) {
+      const sel = document.getElementById(`studioModel${which}`).value;
+      return sel === "custom" ? document.getElementById(`studioModel${which}Custom`).value.trim() : sel;
+    }
+
+    function scrollStudioCompare(dir) {
+      const grid = document.getElementById("studioCompareGrid");
+      if (!grid) return;
+      grid.scrollBy({ left: dir * 556, behavior: "smooth" });
+    }
+
+    async function openStudioModal(sku, imgIdx) {
+      const it = ITEMS.find(x => x.sku === sku);
+      const im = it?.images?.find(x => Number(x.index) === Number(imgIdx));
+      if (!it || !im) return alert("Foto não encontrada.");
+      STUDIO_CTX = { sku, image_index: Number(imgIdx), im };
+      document.getElementById("studioTitle").textContent = `Estúdio IA — SKU ${sku} · Foto #${im.index}`;
+      const orig = safeUrl(im.url);
+      document.getElementById("studioAlerts").innerHTML =
+        `<b>Atual:</b> ${im.width || 0}×${im.height || 0} · ${esc(im.magic || "?")} · ${im.size_kb || 0} KB ` +
+        (orig ? `· <a href="${esc(orig)}" target="_blank" rel="noopener noreferrer">Abrir original ↗</a> ` : "") +
+        ((im.issues || []).map(x => `<span class="badge b-${x.severity === 'critical' ? 'crit' : 'warn'}" style="margin-left:4px;">${esc(x.msg)}</span>`).join(""));
+
+      document.getElementById("studioStatus").textContent = "Clique em '1º OK — Reformular foto com IA' para gerar com Nano Banana 2.1.";
+      document.getElementById("studioSaveResult").innerHTML = "";
+      const nav = document.getElementById("compareNav");
+      if (nav) nav.classList.remove("show");
+      updateCounters();
+
+      const origSrc = `/images/${encodeURIComponent(sku)}/${encodeURIComponent(im.filename)}`;
+      document.getElementById("studioCompareGrid").innerHTML = `
+        <div class="compare-card">
+          <b style="font-size:13px;">Original</b>
+          <div class="compare-img-box">
+            <img src="${origSrc}" />
+          </div>
+        </div>
+      `;
+
+      document.getElementById("studioModal").classList.add("open");
+    }
+
+    function _studioModelLabel(id) {
+      const map = {
+        "gemini-3.1-flash-lite-image": "Nano Banana 2 Lite",
+        "gemini-nano-banana-2.1": "Nano Banana 2.1",
+        "gemini-3.1-flash-image": "Nano Banana 2",
+        "gemini-3-pro-image": "Nano Banana Pro",
+      };
+      return map[id] || id;
+    }
+
+    async function runStudioEnhance() {
+      if (!STUDIO_CTX) return;
+      const models = [_getStudioModel("A"), _getStudioModel("B")].filter(Boolean);
+      if (!models.length) return alert("Selecione pelo menos o Modelo A.");
+
+      const btn = document.getElementById("btnStudioRun");
+      const statusEl = document.getElementById("studioStatus");
+      btn.disabled = true;
+      btn.textContent = "Gerando prévia(s)...";
+      statusEl.textContent = `Enviando para ${models.map(_studioModelLabel).join(" e ")}...`;
+      document.getElementById("studioSaveResult").innerHTML = "";
+
+      try {
+        const resp = await apiPost("/api/image_enhance", {
+          sku: STUDIO_CTX.sku,
+          image_index: STUDIO_CTX.image_index,
+          models,
+          preset: "white_studio",
+          custom_prompt: "",
+          api_key: document.getElementById("aiKey").value.trim(),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          statusEl.innerHTML = `<span style="color:var(--crit); font-weight:600;">${esc(data.error || "Erro ao gerar.")}</span>`;
+          return;
+        }
+        const origSrc = data.original_url || `/images/${encodeURIComponent(STUDIO_CTX.sku)}/${encodeURIComponent(STUDIO_CTX.im.filename)}`;
+        let html = `
+          <div class="compare-card">
+            <b style="font-size:13px;">Original</b>
+            <div class="compare-img-box">
+              <img src="${origSrc}" />
+            </div>
+          </div>
+        `;
+        (data.results || []).forEach(r => {
+          const mLabel = _studioModelLabel(r.model);
+          html += r.ok ? `
+            <div class="compare-card" style="border-color:#99f6e4;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                <b style="font-size:13px;">${esc(mLabel)}</b>
+                <span class="badge b-ok">~US$ ${Number(r.estimated_cost_usd || 0).toFixed(3)}</span>
+              </div>
+              <div class="compare-img-box">
+                <img src="${esc(r.preview_url)}" />
+              </div>
+              <button type="button" class="btn btn-teal btn-sm" onclick="approveAndSaveEnhanced('${esc(r.preview_file)}', '${esc(mLabel)}')">
+                OK — Salvar em Downloads
+              </button>
+            </div>
+          ` : `
+            <div class="compare-card" style="border-color:var(--crit-border); background:var(--crit-bg);">
+              <b style="font-size:13px; color:var(--crit);">${esc(mLabel)} — Erro</b>
+              <div style="font-size:12.5px; color:#991b1b;">${esc(r.error || "Falha ao gerar imagem.")}</div>
+            </div>
+          `;
+        });
+        const gridEl = document.getElementById("studioCompareGrid");
+        gridEl.innerHTML = html;
+        gridEl.scrollLeft = 0;
+        const nav = document.getElementById("compareNav");
+        if (nav) nav.classList.toggle("show", (data.results || []).length > 0);
+        statusEl.textContent = "Arraste a barra abaixo ou use ← / → para comparar lado a lado e clique em 'OK — Salvar em Downloads' na melhor.";
+        await loadState(false);
+      } catch (e) {
+        statusEl.innerHTML = `<span style="color:var(--crit);">Erro de conexão.</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "1º OK — Reformular foto com IA";
+      }
+    }
+
+    async function approveAndSaveEnhanced(previewFile, modelName) {
+      if (!STUDIO_CTX) return;
+      const outEl = document.getElementById("studioSaveResult");
+      outEl.innerHTML = `<div class="hint">Salvando em 1000×1000...</div>`;
+      const resp = await apiPost("/api/image_enhance/save", {
+        sku: STUDIO_CTX.sku,
+        image_index: STUDIO_CTX.image_index,
+        preview_file: previewFile,
+        format: "JPEG",
+        save_to_downloads: true,
+        target_rel_path: "",
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        outEl.innerHTML = `<div style="color:var(--crit); font-weight:600;">${esc(data.error || "Erro ao salvar.")}</div>`;
+        return;
+      }
+      outEl.innerHTML = `
+        <div style="background:var(--ok-bg); border:1px solid var(--ok-border); border-radius:9px; padding:11px 14px; font-size:12.5px;">
+          <b>✅ Salvo em 1000×1000 (${esc(data.format)}, ${data.size_kb} KB) — ${esc(modelName)}</b><br>
+          ${data.downloads_saved_path ? `<div>Downloads: <code>${esc(data.downloads_saved_path)}</code></div>` : ""}
+          ${data.backup_path ? `<div style="font-size:11.5px; color:#374151;">Backup do original: <code>${esc(data.backup_path)}</code></div>` : ""}
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <a class="btn btn-primary btn-sm" href="${esc(data.download_url)}">Baixar 1000×1000</a>
+            ${PHOTO_QUEUE.length ? `<button type="button" class="btn btn-teal btn-sm" onclick="openNextQueuedPhoto()">Próxima foto →</button>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    loadState(true);
+    loadPainelLotes();
+  </script>
+</body>
+</html>

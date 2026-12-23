@@ -1,0 +1,6 @@
+{
+  "model": "gemini-3.8-flash",
+  "gemini_key": "",
+  "monthly_limit_usd": 9.50,
+  "marketplace_dir": ""
+}

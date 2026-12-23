@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Auditor Syma — Coleta Local",
+  "version": "1.0.0",
+  "description": "Coleta 1 produto por vez da vitrine da Syma usando sua sessão normal no navegador e envia para o Auditor Syma local.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.syma.com.br/*",
+    "http://127.0.0.1:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Auditor Syma — Coleta Local"
+  }
+}

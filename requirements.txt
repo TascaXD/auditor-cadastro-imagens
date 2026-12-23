@@ -1,0 +1,4 @@
+flask>=3.0.0
+pillow>=10.0.0
+# Opcional (melhora performance na análise de imagens; o app funciona em Pillow puro sem numpy):
+# numpy>=1.26.0
