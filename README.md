@@ -7,6 +7,8 @@
 
 ## 1. Contexto e Objetivo do Projeto
 
+![Auditor Syma — Tela inicial](docs/screenshots/auditor-syma.png)
+
 O usuário trabalha para a **Syma** (`https://www.syma.com.br/`, catálogo com 10.000+ produtos) e já possui **outros dois aplicativos próprios** no fluxo de cadastro:
 1. Um app que baixa/padroniza fotos por SKU;
 2. Um app que gera descrições automatizadas.
