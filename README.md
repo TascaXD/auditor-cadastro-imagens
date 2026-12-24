@@ -7,7 +7,14 @@
 
 ## 1. Contexto e Objetivo do Projeto
 
-![Auditor Syma — Tela inicial](docs/screenshots/auditor-syma.png)
+![Auditor Syma — Resultados e alertas](docs/screenshots/auditor-syma.png)
+
+<details>
+<summary>Ver também: aba Fotos (revisão visual e melhoria com IA)</summary>
+
+![Auditor Syma — Revisão de fotos](docs/screenshots/auditor-syma-fotos.png)
+
+</details>
 
 O usuário trabalha para a **Syma** (`https://www.syma.com.br/`, catálogo com 10.000+ produtos) e já possui **outros dois aplicativos próprios** no fluxo de cadastro:
 1. Um app que baixa/padroniza fotos por SKU;
