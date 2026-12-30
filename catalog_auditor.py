@@ -401,18 +401,7 @@ def audit_catalog_rules(product: Dict[str, Any], image_results: List[Dict[str, A
     if re.search(r"fone de ouvido headset", title_norm):
         catalog_issues.append({"severity": "warning", "msg": "Redundância no título ('Fone de ouvido headset')."})
 
-    # 6. EAN / GTIN validation (distinguishes internal 6-digit SKU codes)
-    ean_check = validate_ean(product.get("barcode", ""), sku=product.get("sku", ""))
-    if not ean_check["valid"]:
-        sev = "info" if ean_check.get("kind") == "internal_sku_code" else "warning"
-        catalog_issues.append({"severity": sev, "msg": ean_check["reason"]})
-    elif url_colors and title_colors and url_colors.isdisjoint(title_colors):
-        url_issues.append(
-            {
-                "severity": "info",
-                "msg": f"EAN {ean_check['ean']} associado a anúncio com troca de cor na URL — confirmar no ERP se pertence a esta cor.",
-            }
-        )
+    # 6. EAN / GTIN validation omitted from catalog_issues (not in operator scope)
 
     # 7. Guarantee conflict (Shopify tag garantia:X vs text) — omits "missing guarantee" alert per Syma policy
     tag_garantia = None

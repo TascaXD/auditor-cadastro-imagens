@@ -267,7 +267,7 @@ def _norm_compare_text(raw: str) -> str:
         return ""
     txt = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.I | re.S)
     txt = re.sub(r"<br\s*/?>", " ", txt, flags=re.I)
-    txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = re.sub(r"</?[a-zA-Z][^>]*>", " ", txt)
     txt = html.unescape(txt)
     txt = unicodedata.normalize("NFKC", txt)
     txt = re.sub(r"\s+", " ", txt).strip().lower()
@@ -321,8 +321,8 @@ def diff_painel_vs_vitrine(painel_ad: Optional[Dict[str, Any]], product: Dict[st
             {
                 "field": field_name,
                 "status": status,
-                "expected_preview": re.sub(r"<[^>]+>", " ", expected_raw).strip()[:180],
-                "actual_preview": re.sub(r"<[^>]+>", " ", actual_raw).strip()[:180],
+                "expected_preview": re.sub(r"</?[a-zA-Z][^>]*>", " ", expected_raw).strip()[:180],
+                "actual_preview": re.sub(r"</?[a-zA-Z][^>]*>", " ", actual_raw).strip()[:180],
             }
         )
 

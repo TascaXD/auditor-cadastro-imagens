@@ -182,6 +182,12 @@ def _format_http_error(code: int, body: str, model: str, api_key: str) -> str:
         clean = clean.replace(api_key, "[OCULTA]")
     clean = clean[:350]
     low = clean.lower()
+    if "image_recitation" in low or "recitation" in low or "copyright" in low:
+        return (
+            "A Gemini API bloqueou esta foto por direitos autorais (imagem oficial/catálogo muito conhecida na internet). "
+            "Não é um erro do app: isso acontece quando o resultado fica parecido demais com a foto pública do fabricante. "
+            "Tente outro ângulo/foto do produto, ou baixe a versão em alta resolução direto do site do fabricante."
+        )
     if "image_safety" in low or "safety violations" in low or "safety" in low and "blocked" in low:
         return (
             f"O filtro de segurança do modelo '{model}' bloqueou esta foto "

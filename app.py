@@ -727,6 +727,28 @@ def api_toggle_review(sku: str):
     return jsonify({"ok": True, "sku": sku, "reviewed": val})
 
 
+@app.route("/api/photo/approve/<sku>/<int:image_index>", methods=["POST"])
+def api_approve_photo(sku: str, image_index: int):
+    body, err = _get_json_body()
+    if err:
+        return err
+    approved = bool(body.get("approved", True))
+    with STATE_LOCK:
+        item = AUDIT_STORE.get(sku)
+        if not item:
+            return jsonify({"error": "SKU não encontrado."}), 404
+        target = None
+        for im in item.get("images") or []:
+            if int(im.get("index") or 0) == image_index:
+                target = im
+                break
+        if target is None:
+            return jsonify({"error": "Foto não encontrada."}), 404
+        target["operator_ok"] = approved
+        _save_results()
+    return jsonify({"ok": True, "sku": sku, "image_index": image_index, "operator_ok": approved})
+
+
 def _list_batches() -> List[Dict[str, Any]]:
     out = []
     for f in sorted(BATCHES_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
@@ -1444,6 +1466,34 @@ def api_image_enhance_save():
             standardize_to_1000x1000(img_bytes, dest_path, fmt=fmt)
             downloads_saved_path = str(dest_path)
 
+    # Atualiza o registro da foto no app: substitui no cache local e remove da lista de problemas
+    replaced_cache = False
+    with STATE_LOCK:
+        item = AUDIT_STORE.get(sku)
+        if item:
+            for im in item.get("images") or []:
+                if int(im.get("index") or 0) == image_index:
+                    cached_name = Path(str(im.get("filename") or "")).name
+                    if cached_name:
+                        cache_file = (CACHE_DIR / safe_sku / cached_name).resolve()
+                        sku_cache_dir = (CACHE_DIR / safe_sku).resolve()
+                        if _is_within_dir(cache_file, sku_cache_dir) and cache_file.exists():
+                            bkp_dir = ENHANCED_OUT_DIR / safe_sku / "backups"
+                            bkp_dir.mkdir(parents=True, exist_ok=True)
+                            orig_bkp = bkp_dir / f"cache_{cache_file.stem}_orig{cache_file.suffix}"
+                            if not orig_bkp.exists():
+                                shutil.copy2(cache_file, orig_bkp)
+                            shutil.copy2(out_path, cache_file)
+                            replaced_cache = True
+                    im["operator_ok"] = True
+                    im["enhanced"] = True
+                    im["enhanced_at"] = int(time.time())
+                    im["width"] = 1000
+                    im["height"] = 1000
+                    im["size_kb"] = info.get("size_kb", im.get("size_kb"))
+                    break
+            _save_results()
+
     return jsonify(
         {
             "ok": True,
@@ -1451,6 +1501,7 @@ def api_image_enhance_save():
             "image_index": image_index,
             "saved_path": info["path"],
             "filename": out_filename,
+            "replaced_cache": replaced_cache,
             "download_url": f"/saved_enhanced/{safe_sku}/{out_filename}?dl=1",
             "preview_url": f"/saved_enhanced/{safe_sku}/{out_filename}",
             "downloads_saved_path": downloads_saved_path,

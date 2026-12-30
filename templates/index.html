@@ -682,6 +682,41 @@
       box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
     }
     .photo-tile-meta { font-size: 12px; color: var(--muted); }
+    .photo-float-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #111827;
+      color: #fff;
+      border-radius: 999px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, .28);
+      font-size: 13px;
+      font-weight: 600;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 94vw;
+    }
+    .photo-float-bar.show { display: flex; }
+    .photo-float-bar .pf-count {
+      padding: 0 6px;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .photo-float-bar .btn-ghost-dark {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,.22);
+    }
+    .photo-float-bar .btn-ghost-dark:hover {
+      background: rgba(255,255,255,.1);
+      color: #fff;
+    }
 
     /* Empty state */
     .empty-state {
@@ -783,11 +818,20 @@
       height: 100%;
       object-fit: contain;
       display: block;
+      transform-origin: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+      transition: transform .08s ease-out;
     }
+    .compare-img-box.zoomed { cursor: grab; }
+    .compare-img-box.dragging { cursor: grabbing; }
+    .compare-img-box.dragging img { transition: none; }
     .compare-nav {
       display: none;
-      justify-content: flex-end;
-      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-top: 8px;
     }
     .compare-nav.show { display: flex; }
@@ -1019,6 +1063,9 @@
         </div>
 
         <div class="bar-group">
+          <button id="btnCopyUrlIssues" type="button" class="btn btn-outline btn-sm" style="display:none;" onclick="copyUrlIssues()">
+            Copiar URLs
+          </button>
           <button id="btnRunAiPreview" type="button" class="btn btn-purple btn-sm" onclick="openAiPreview()">
             Conferir descrições IA (0)
           </button>
@@ -1048,7 +1095,14 @@
         </div>
       </div>
 
-      <div id="photosGridContainer"></div>
+      <div id="photosGridContainer" style="padding-bottom: 84px;"></div>
+
+      <div id="photoFloatBar" class="photo-float-bar" role="region" aria-label="Ações para fotos selecionadas">
+        <span id="photoFloatCount" class="pf-count">0 selecionada(s)</span>
+        <button type="button" class="btn btn-ghost-dark btn-sm" onclick="clearPhotoQueue()">Limpar</button>
+        <button id="btnFloatOk" type="button" class="btn btn-success btn-sm" onclick="approveSelectedPhotos()">✓ Dar OK</button>
+        <button id="btnFloatQueue" type="button" class="btn btn-teal btn-sm" onclick="openNextQueuedPhoto()">Ir para fila</button>
+      </div>
     </section>
   </main>
 
@@ -1194,8 +1248,19 @@
       <div id="studioStatus" class="hint" style="margin-top:10px;"></div>
 
       <div id="compareNav" class="compare-nav">
-        <button type="button" class="btn btn-outline btn-xs" onclick="scrollStudioCompare(-1)">← Anterior</button>
-        <button type="button" class="btn btn-outline btn-xs" onclick="scrollStudioCompare(1)">Próxima →</button>
+        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+          <span style="font-size:12px; color:var(--muted); font-weight:600; margin-right:2px;">Zoom junto:</span>
+          <button type="button" class="btn btn-outline btn-xs" onclick="stepStudioZoom(-0.5)" title="Reduzir zoom">−</button>
+          <span id="studioZoomLbl" style="font-size:12px; font-weight:700; min-width:44px; text-align:center;">100%</span>
+          <button type="button" class="btn btn-outline btn-xs" onclick="stepStudioZoom(0.5)" title="Aumentar zoom">+</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="setStudioZoom(2)" title="Zoom 200%">200%</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="resetStudioZoom()" title="Voltar ao tamanho normal">Ajustar</button>
+          <span style="font-size:11px; color:var(--muted); margin-left:4px;">(duplo clique ou arraste para mover)</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-xs" onclick="scrollStudioCompare(-1)">← Anterior</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="scrollStudioCompare(1)">Próxima →</button>
+        </div>
       </div>
       <div class="compare-carousel-wrap">
         <div id="studioCompareGrid" class="compare-grid"></div>
@@ -1281,6 +1346,15 @@
       return it?.audit?.final_status || it?.audit?.overall_status || "OK";
     }
 
+    function resultsStatusOf(it) {
+      if (!it?.found) return "ERRO CRÍTICO";
+      const catSt = it?.audit?.catalog_status || "APROVADO";
+      const aiSt = it?.ai?.result?.status_ia || "";
+      if (catSt === "ERRO CRÍTICO" || aiSt === "ERRO CRÍTICO") return "ERRO CRÍTICO";
+      if (catSt === "ATENÇÃO" || aiSt === "ATENÇÃO") return "ATENÇÃO";
+      return "OK";
+    }
+
     function _photoKey(sku, idx) { return `${sku}::${idx}`; }
     function isPhotoQueued(sku, idx) {
       return PHOTO_QUEUE.some(x => _photoKey(x.sku, x.image_index) === _photoKey(sku, idx));
@@ -1293,6 +1367,7 @@
       document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.view === name));
       if (name === "results") renderResults();
       if (name === "photos") renderPhotosView();
+      updateCounters();
     }
 
     function openSettings() { document.getElementById("settingsModal").classList.add("open"); }
@@ -1319,6 +1394,17 @@
       }
       const sNext = document.getElementById("btnStudioNext");
       if (sNext) sNext.style.display = PHOTO_QUEUE.length > 0 ? "inline-flex" : "none";
+      const floatBar = document.getElementById("photoFloatBar");
+      if (floatBar) {
+        const showFloat = CURRENT_VIEW === "photos" && PHOTO_QUEUE.length > 0;
+        floatBar.classList.toggle("show", showFloat);
+        const fCount = document.getElementById("photoFloatCount");
+        if (fCount) fCount.textContent = `${PHOTO_QUEUE.length} foto${PHOTO_QUEUE.length === 1 ? "" : "s"} selecionada${PHOTO_QUEUE.length === 1 ? "" : "s"}`;
+        const fOk = document.getElementById("btnFloatOk");
+        if (fOk) fOk.textContent = `✓ Dar OK (${PHOTO_QUEUE.length})`;
+        const fQueue = document.getElementById("btnFloatQueue");
+        if (fQueue) fQueue.textContent = `Ir para fila (${PHOTO_QUEUE.length})`;
+      }
     }
 
     async function loadPainelLotes() {
@@ -1634,14 +1720,14 @@
       const q = (document.getElementById("searchBox").value || "").toLowerCase().trim();
       const extra = document.getElementById("extraFilter").value;
       return ITEMS.filter(it => {
-        const fst = finalStatusOf(it);
+        const fst = resultsStatusOf(it);
         const hasUrlIssue = ((it?.audit?.url_issues) || []).length > 0;
         if (CURRENT_FILTER === "URL") {
           if (!hasUrlIssue) return false;
         } else if (CURRENT_FILTER !== "ALL" && fst !== CURRENT_FILTER) {
           return false;
         }
-        if (extra === "ALERTS_LOCAL" && (it?.audit?.overall_status || "OK") === "OK") return false;
+        if (extra === "ALERTS_LOCAL" && resultsStatusOf(it) === "OK") return false;
         if (extra === "URL_ALERTS" && !hasUrlIssue) return false;
         if (extra === "DESC_LEN" && !isDescLenAlert(it)) return false;
         if (extra === "PENDING" && it.reviewed) return false;
@@ -1658,7 +1744,7 @@
       SELECTED.clear();
       if (kind === "VIS_ALERTS") {
         getFilteredItems().forEach(it => {
-          if (it.found && ((it?.audit?.overall_status || "OK") !== "OK" || finalStatusOf(it) !== "OK")) {
+          if (it.found && resultsStatusOf(it) !== "OK") {
             SELECTED.add(it.sku);
           }
         });
@@ -1824,7 +1910,7 @@
     function renderResults() {
       let crit = 0, warn = 0, ok = 0, urlCnt = 0;
       ITEMS.forEach(it => {
-        const st = finalStatusOf(it);
+        const st = resultsStatusOf(it);
         if (st === "ERRO CRÍTICO") crit++;
         else if (st === "ATENÇÃO") warn++;
         else ok++;
@@ -1851,6 +1937,11 @@
       }
 
       const filtered = getFilteredItems();
+      const copyUrlBtn = document.getElementById("btnCopyUrlIssues");
+      if (copyUrlBtn) {
+        const isUrlMode = CURRENT_FILTER === "URL" || document.getElementById("extraFilter").value === "URL_ALERTS";
+        copyUrlBtn.style.display = isUrlMode && filtered.length ? "inline-flex" : "none";
+      }
       if (!filtered.length) {
         container.innerHTML = `<div class="empty-state"><h3>Nenhum resultado para este filtro</h3><p>Limpe a busca ou troque o filtro acima.</p></div>`;
         return;
@@ -1860,13 +1951,14 @@
         const p = it.product || {};
         const a = it.audit || {};
         const imgs = it.images || [];
-        const fst = finalStatusOf(it);
+        const fst = resultsStatusOf(it);
         const sc = statusClass(fst);
         const isOpen = EXPANDED.has(it.sku);
         const badImgCount = imgs.filter(im => im.status && im.status !== "OK").length;
-        const catIssues = a.catalog_issues || [];
+        const catIssues = (a.catalog_issues || []).filter(x => !/corresponde ao sku interno preenchido com zeros|não é ean/i.test(String(x.msg || "")));
         const urlIssues = a.url_issues || [];
         const catActionable = catIssues.filter(x => x.severity !== "info");
+        const pdDiffs = ((it.painel_diff && it.painel_diff.diffs) || []).filter(d => d.status && d.status !== "ok" && d.status !== "unreadable_on_site");
         const aiSt = it.ai?.result?.status_ia || "";
         const thumb = imgs[0]?.filename
           ? `<img class="sku-thumb" src="/images/${encodeURIComponent(it.sku)}/${encodeURIComponent(imgs[0].filename)}" loading="lazy" />`
@@ -1890,6 +1982,18 @@
               <div>
                 <div class="section-title">Descrição & Especificações</div>
                 ${catHtml}
+                ${pdDiffs.length ? `
+                  <div style="margin-top:8px; padding:10px 12px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; font-size:12px;">
+                    <div style="font-weight:700; color:#92400e; margin-bottom:6px;">O que difere entre o Painel e o site:</div>
+                    ${pdDiffs.map(d => `
+                      <div style="margin-bottom:6px;">
+                        <div><b>${esc(d.field)}</b></div>
+                        <div style="color:#475569;"><b>Painel:</b> ${esc(d.expected_preview || "(vazio)")}</div>
+                        <div style="color:#475569;"><b>Site:</b> ${esc(d.actual_preview || "(vazio)")}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : ""}
               </div>
               ${urlIssues.length ? `
                 <div style="margin-top:12px; padding:10px 12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
@@ -1939,17 +2043,100 @@
       }).join("");
     }
 
+    async function copyUrlIssues() {
+      const btn = document.getElementById("btnCopyUrlIssues");
+      const list = getFilteredItems().filter(it => ((it?.audit?.url_issues) || []).length > 0);
+      if (!list.length) return;
+      const lines = list.map(it => {
+        const p = it.product || {};
+        const issues = (it.audit?.url_issues || []).map(x => String(x.msg || "").trim()).filter(Boolean);
+        const urlPart = p.handle ? `/products/${p.handle}` : (p.url || "");
+        return [
+          `SKU ${it.sku} — ${p.title || "(Sem título)"}`,
+          urlPart ? `URL: ${urlPart}` : "",
+          ...issues.map(m => `- ${m}`),
+        ].filter(Boolean).join("\n");
+      });
+      const text = lines.join("\n\n");
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = `✓ Copiado (${list.length})`;
+        setTimeout(() => { btn.textContent = old; }, 2000);
+      }
+    }
+
     /* -------- Fotos (aba separada) -------- */
     function getBadPhotosList() {
       const out = [];
       ITEMS.forEach(it => {
         (it.images || []).forEach(im => {
-          if (im.filename && (im.status !== "OK" || isPhotoQueued(it.sku, im.index))) {
+          if (im.filename && ((!im.operator_ok && im.status !== "OK") || isPhotoQueued(it.sku, im.index))) {
             out.push({ sku: it.sku, title: it.product?.title || "", im });
           }
         });
       });
       return out;
+    }
+
+    async function togglePhotoOk(sku, imgIdx, approved, ev) {
+      if (ev) ev.stopPropagation();
+      const it = ITEMS.find(x => x.sku === sku);
+      const im = it ? (it.images || []).find(x => Number(x.index) === Number(imgIdx)) : null;
+      if (!im) return;
+      const resp = await apiPost(`/api/photo/approve/${encodeURIComponent(sku)}/${Number(imgIdx)}`, { approved });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        return alert(d.error || "Não foi possível salvar o OK da foto.");
+      }
+      im.operator_ok = approved;
+      if (approved) {
+        const k = _photoKey(sku, imgIdx);
+        const pos = PHOTO_QUEUE.findIndex(x => _photoKey(x.sku, x.image_index) === k);
+        if (pos !== -1) PHOTO_QUEUE.splice(pos, 1);
+      }
+      updateCounters();
+      if (CURRENT_VIEW === "photos") renderPhotosView();
+    }
+
+    function clearPhotoQueue() {
+      PHOTO_QUEUE = [];
+      updateCounters();
+      if (CURRENT_VIEW === "photos") renderPhotosView();
+    }
+
+    async function approveSelectedPhotos() {
+      const selected = [...PHOTO_QUEUE];
+      if (!selected.length) return;
+      const btn = document.getElementById("btnFloatOk");
+      if (btn) btn.disabled = true;
+      try {
+        await Promise.all(selected.map(async entry => {
+          const resp = await apiPost(`/api/photo/approve/${encodeURIComponent(entry.sku)}/${Number(entry.image_index)}`, { approved: true });
+          if (!resp.ok) throw new Error("Falha ao aprovar foto.");
+          const it = ITEMS.find(x => x.sku === entry.sku);
+          const im = it ? (it.images || []).find(x => Number(x.index) === Number(entry.image_index)) : null;
+          if (im) im.operator_ok = true;
+        }));
+        PHOTO_QUEUE = [];
+      } catch (e) {
+        alert("Algumas fotos não puderam ser marcadas como OK. Recarregue a página (F5) e tente novamente.");
+      } finally {
+        if (btn) btn.disabled = false;
+        updateCounters();
+        if (CURRENT_VIEW === "photos") renderPhotosView();
+      }
     }
 
     function togglePhotoQueue(sku, imgIdx, checked, ev) {
@@ -1978,7 +2165,7 @@
         (it.images || []).forEach(im => {
           if (!im.filename) return;
           const queued = isPhotoQueued(it.sku, im.index);
-          const bad = im.status && im.status !== "OK";
+          const bad = !im.operator_ok && im.status && im.status !== "OK";
           if (mode === "QUEUED" && !queued) return;
           if (mode === "BAD_OR_QUEUED" && !bad && !queued) return;
           list.push({ sku: it.sku, title: it.product?.title || "", im, queued });
@@ -2040,7 +2227,7 @@
               return `
                 <div class="photo-tile ${queued ? "selected" : ""}">
                   <div class="img-frame" onclick="togglePhotoQueue('${esc(sku)}', ${im.index}, ${!queued}, event)" title="${queued ? 'Clique na imagem para tirar da fila' : 'Clique na imagem para colocar na fila'}">
-                    ${queued ? `<span class="img-queue-pill">✓ Na fila</span>` : ""}
+                    ${queued ? `<span class="img-queue-pill">✓ Selecionada</span>` : ""}
                     <button type="button" class="img-zoom-btn" onclick="event.stopPropagation(); openZoom('${esc(sku)}', ${im.index})" title="Dar zoom na imagem" aria-label="Dar zoom na imagem">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="7"></circle>
@@ -2049,7 +2236,7 @@
                         <line x1="8" y1="11" x2="14" y2="11"></line>
                       </svg>
                     </button>
-                    <img src="/images/${encodeURIComponent(sku)}/${encodeURIComponent(im.filename)}" loading="lazy" />
+                    <img src="/images/${encodeURIComponent(sku)}/${encodeURIComponent(im.filename)}${im.enhanced_at ? `?v=${im.enhanced_at}` : ""}" loading="lazy" />
                   </div>
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <b style="font-size:13px;">Foto #${im.index}</b>
@@ -2064,9 +2251,14 @@
                     ${orig ? `<a href="${esc(orig)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:none;">Link original ↗</a>` : ""}
                   </div>
                   <div style="display:flex; gap:6px; align-items:center; margin-top:2px;">
-                    <button type="button" class="btn btn-teal btn-sm" style="width:100%;" onclick="openStudioModal('${esc(sku)}', ${im.index})">
+                    <button type="button" class="btn btn-teal btn-sm" style="flex:1;" onclick="openStudioModal('${esc(sku)}', ${im.index})">
                       Melhorar com IA
                     </button>
+                    ${im.operator_ok ? `
+                      <button type="button" class="btn btn-outline btn-sm" onclick="togglePhotoOk('${esc(sku)}', ${im.index}, false, event)" title="Voltar esta foto para a lista de problemas">
+                        Desfazer
+                      </button>
+                    ` : ""}
                   </div>
                 </div>
               `;
@@ -2231,6 +2423,75 @@
       return sel === "custom" ? document.getElementById(`studioModel${which}Custom`).value.trim() : sel;
     }
 
+    let STUDIO_ZOOM = 1;
+    let STUDIO_PAN_X = 0;
+    let STUDIO_PAN_Y = 0;
+    let _studioDrag = null;
+
+    function applyStudioZoom() {
+      const lbl = document.getElementById("studioZoomLbl");
+      if (lbl) lbl.textContent = `${Math.round(STUDIO_ZOOM * 100)}%`;
+      document.querySelectorAll("#studioCompareGrid .compare-img-box").forEach(box => {
+        box.classList.toggle("zoomed", STUDIO_ZOOM > 1.01);
+        const img = box.querySelector("img");
+        if (img) {
+          img.style.transform = STUDIO_ZOOM > 1.01
+            ? `translate(${STUDIO_PAN_X}px, ${STUDIO_PAN_Y}px) scale(${STUDIO_ZOOM})`
+            : "";
+        }
+      });
+    }
+
+    function setStudioZoom(val) {
+      STUDIO_ZOOM = Math.max(1, Math.min(5, Number(val) || 1));
+      if (STUDIO_ZOOM <= 1.01) {
+        STUDIO_ZOOM = 1;
+        STUDIO_PAN_X = 0;
+        STUDIO_PAN_Y = 0;
+      }
+      applyStudioZoom();
+    }
+
+    function stepStudioZoom(delta) {
+      setStudioZoom(STUDIO_ZOOM + delta);
+    }
+
+    function resetStudioZoom() {
+      setStudioZoom(1);
+    }
+
+    function bindStudioZoomHandlers() {
+      document.querySelectorAll("#studioCompareGrid .compare-img-box").forEach(box => {
+        box.addEventListener("dblclick", e => {
+          e.preventDefault();
+          setStudioZoom(STUDIO_ZOOM > 1.01 ? 1 : 2.2);
+        });
+        box.addEventListener("wheel", e => {
+          if (!e.ctrlKey && STUDIO_ZOOM <= 1.01) return;
+          e.preventDefault();
+          stepStudioZoom(e.deltaY < 0 ? 0.35 : -0.35);
+        }, { passive: false });
+        box.addEventListener("mousedown", e => {
+          if (STUDIO_ZOOM <= 1.01 || e.button !== 0) return;
+          e.preventDefault();
+          _studioDrag = { x: e.clientX, y: e.clientY, px: STUDIO_PAN_X, py: STUDIO_PAN_Y };
+          document.querySelectorAll("#studioCompareGrid .compare-img-box").forEach(b => b.classList.add("dragging"));
+        });
+      });
+    }
+
+    window.addEventListener("mousemove", e => {
+      if (!_studioDrag) return;
+      STUDIO_PAN_X = _studioDrag.px + (e.clientX - _studioDrag.x);
+      STUDIO_PAN_Y = _studioDrag.py + (e.clientY - _studioDrag.y);
+      applyStudioZoom();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!_studioDrag) return;
+      _studioDrag = null;
+      document.querySelectorAll("#studioCompareGrid .compare-img-box").forEach(b => b.classList.remove("dragging"));
+    });
+
     function scrollStudioCompare(dir) {
       const grid = document.getElementById("studioCompareGrid");
       if (!grid) return;
@@ -2264,6 +2525,8 @@
           </div>
         </div>
       `;
+      resetStudioZoom();
+      bindStudioZoomHandlers();
 
       document.getElementById("studioModal").classList.add("open");
     }
@@ -2338,6 +2601,8 @@
         const gridEl = document.getElementById("studioCompareGrid");
         gridEl.innerHTML = html;
         gridEl.scrollLeft = 0;
+        resetStudioZoom();
+        bindStudioZoomHandlers();
         const nav = document.getElementById("compareNav");
         if (nav) nav.classList.toggle("show", (data.results || []).length > 0);
         statusEl.textContent = "Arraste a barra abaixo ou use ← / → para comparar lado a lado e clique em 'OK — Salvar em Downloads' na melhor.";
@@ -2367,9 +2632,26 @@
         outEl.innerHTML = `<div style="color:var(--crit); font-weight:600;">${esc(data.error || "Erro ao salvar.")}</div>`;
         return;
       }
+      // Atualiza em memória e tira imediatamente da lista de fotos com problema
+      const _it = ITEMS.find(x => x.sku === STUDIO_CTX.sku);
+      const _im = _it ? (_it.images || []).find(x => Number(x.index) === Number(STUDIO_CTX.image_index)) : null;
+      if (_im) {
+        _im.operator_ok = true;
+        _im.enhanced = true;
+        _im.enhanced_at = Math.floor(Date.now() / 1000);
+        _im.width = 1000;
+        _im.height = 1000;
+      }
+      const _pk = _photoKey(STUDIO_CTX.sku, STUDIO_CTX.image_index);
+      const _pos = PHOTO_QUEUE.findIndex(x => _photoKey(x.sku, x.image_index) === _pk);
+      if (_pos !== -1) PHOTO_QUEUE.splice(_pos, 1);
+      updateCounters();
+      if (CURRENT_VIEW === "photos") renderPhotosView();
+
       outEl.innerHTML = `
         <div style="background:var(--ok-bg); border:1px solid var(--ok-border); border-radius:9px; padding:11px 14px; font-size:12.5px;">
           <b>✅ Salvo em 1000×1000 (${esc(data.format)}, ${data.size_kb} KB) — ${esc(modelName)}</b><br>
+          <div style="color:#065f46; font-weight:600; margin-top:2px;">Foto substituída no app e removida da lista de problemas.</div>
           ${data.downloads_saved_path ? `<div>Downloads: <code>${esc(data.downloads_saved_path)}</code></div>` : ""}
           ${data.backup_path ? `<div style="font-size:11.5px; color:#374151;">Backup do original: <code>${esc(data.backup_path)}</code></div>` : ""}
           <div style="display:flex; gap:8px; margin-top:8px;">
